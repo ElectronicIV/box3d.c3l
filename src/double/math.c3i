@@ -164,13 +164,13 @@ extern fn bool is_valid_transform(Transform a) @cname("b3IsValidTransform");
 extern fn bool is_valid_matrix3(Matrix3 a) @cname("b3IsValidMatrix3");
 
 // Is this a valid bounding box? Not Nan or infinity. Upper bound greater than or equal to lower bound.
-extern fn bool is_valid_aabb(Aabb a) @cname("b3IsValidAABB");
+extern fn bool Aabb.is_valid(Aabb self) @cname("b3IsValidAABB");
 
 // Is this AABB reasonably close to the origin? See B3_HUGE.
-extern fn bool is_bounded_aabb(Aabb a) @cname("b3IsBoundedAABB");
+extern fn bool Aabb.is_bounded(Aabb self) @cname("b3IsBoundedAABB");
 
 // Is this AABB valid and reasonable?
-extern fn bool is_sane_aabb(Aabb a) @cname("b3IsSaneAABB");
+extern fn bool Aabb.is_sane(Aabb self) @cname("b3IsSaneAABB");
 
 // Is this a valid plane? Normal is a unit vector. Not Nan or infinity.
 extern fn bool is_valid_plane(Plane a) @cname("b3IsValidPlane");

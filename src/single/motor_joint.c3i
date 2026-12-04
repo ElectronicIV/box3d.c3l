@@ -42,78 +42,85 @@ struct MotorJointDef
 	float max_spring_torque;
 }
 
+// ---- Joint id type
+
+
+// The id of a motor joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef MotorJointId = inline JointId;
+
 // ---- Functions
 
-// Use this to initialize your joint definition
-extern fn MotorJointDef default_motor_joint_def() @cname("b3DefaultMotorJointDef");
+// Set the desired relative linear velocity in meters per second
+extern fn void MotorJointId.set_linear_velocity(MotorJointId self, Vec3 velocity) @cname("b3MotorJoint_SetLinearVelocity");
 
-// Raw b3CreateMotorJoint; box3d::create_motor_joint wraps it in an Optional.
-extern fn JointId c_create_motor_joint(WorldId world_id, MotorJointDef* def) @cname("b3CreateMotorJoint") @private;
+// Get the desired relative linear velocity in meters per second
+extern fn Vec3 MotorJointId.get_linear_velocity(MotorJointId self) @cname("b3MotorJoint_GetLinearVelocity");
+
+// Set the desired relative angular velocity in radians per second
+extern fn void MotorJointId.set_angular_velocity(MotorJointId self, Vec3 velocity) @cname("b3MotorJoint_SetAngularVelocity");
+
+// Get the desired relative angular velocity in radians per second
+extern fn Vec3 MotorJointId.get_angular_velocity(MotorJointId self) @cname("b3MotorJoint_GetAngularVelocity");
+
+// Set the motor joint maximum force, usually in newtons
+extern fn void MotorJointId.set_max_velocity_force(MotorJointId self, float max_force) @cname("b3MotorJoint_SetMaxVelocityForce");
+
+// Get the motor joint maximum force, usually in newtons
+extern fn float MotorJointId.get_max_velocity_force(MotorJointId self) @cname("b3MotorJoint_GetMaxVelocityForce");
+
+// Set the motor joint maximum torque, usually in newton-meters
+extern fn void MotorJointId.set_max_velocity_torque(MotorJointId self, float max_torque) @cname("b3MotorJoint_SetMaxVelocityTorque");
+
+// Get the motor joint maximum torque, usually in newton-meters
+extern fn float MotorJointId.get_max_velocity_torque(MotorJointId self) @cname("b3MotorJoint_GetMaxVelocityTorque");
+
+// Set the spring linear hertz stiffness
+extern fn void MotorJointId.set_linear_hertz(MotorJointId self, float hertz) @cname("b3MotorJoint_SetLinearHertz");
+
+// Get the spring linear hertz stiffness
+extern fn float MotorJointId.get_linear_hertz(MotorJointId self) @cname("b3MotorJoint_GetLinearHertz");
+
+// Set the spring linear damping ratio. Use 1.0 for critical damping.
+extern fn void MotorJointId.set_linear_damping_ratio(MotorJointId self, float damping) @cname("b3MotorJoint_SetLinearDampingRatio");
+
+// Get the spring linear damping ratio.
+extern fn float MotorJointId.get_linear_damping_ratio(MotorJointId self) @cname("b3MotorJoint_GetLinearDampingRatio");
+
+// Set the spring angular hertz stiffness
+extern fn void MotorJointId.set_angular_hertz(MotorJointId self, float hertz) @cname("b3MotorJoint_SetAngularHertz");
+
+// Get the spring angular hertz stiffness
+extern fn float MotorJointId.get_angular_hertz(MotorJointId self) @cname("b3MotorJoint_GetAngularHertz");
+
+// Set the spring angular damping ratio. Use 1.0 for critical damping.
+extern fn void MotorJointId.set_angular_damping_ratio(MotorJointId self, float damping) @cname("b3MotorJoint_SetAngularDampingRatio");
+
+// Get the spring angular damping ratio.
+extern fn float MotorJointId.get_angular_damping_ratio(MotorJointId self) @cname("b3MotorJoint_GetAngularDampingRatio");
+
+// Set the maximum spring force in newtons.
+extern fn void MotorJointId.set_max_spring_force(MotorJointId self, float max_force) @cname("b3MotorJoint_SetMaxSpringForce");
+
+// Get the maximum spring force in newtons.
+extern fn float MotorJointId.get_max_spring_force(MotorJointId self) @cname("b3MotorJoint_GetMaxSpringForce");
+
+// Set the maximum spring torque in newtons * meters
+extern fn void MotorJointId.set_max_spring_torque(MotorJointId self, float max_torque) @cname("b3MotorJoint_SetMaxSpringTorque");
+
+// Get the maximum spring torque in newtons * meters
+extern fn float MotorJointId.get_max_spring_torque(MotorJointId self) @cname("b3MotorJoint_GetMaxSpringTorque");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert MotorJointDef::size == 168 && MotorJointDef::alignment == 8;
 
-module box3d::motor_joint @feat(!BOX3D_DOUBLE_PRECISION);
+module box3d::joint::motor @feat(!BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Set the desired relative linear velocity in meters per second
-extern fn void set_linear_velocity(JointId joint_id, Vec3 velocity) @cname("b3MotorJoint_SetLinearVelocity");
+// Use this to initialize your joint definition
+extern fn MotorJointDef default_def() @cname("b3DefaultMotorJointDef");
 
-// Get the desired relative linear velocity in meters per second
-extern fn Vec3 get_linear_velocity(JointId joint_id) @cname("b3MotorJoint_GetLinearVelocity");
-
-// Set the desired relative angular velocity in radians per second
-extern fn void set_angular_velocity(JointId joint_id, Vec3 velocity) @cname("b3MotorJoint_SetAngularVelocity");
-
-// Get the desired relative angular velocity in radians per second
-extern fn Vec3 get_angular_velocity(JointId joint_id) @cname("b3MotorJoint_GetAngularVelocity");
-
-// Set the motor joint maximum force, usually in newtons
-extern fn void set_max_velocity_force(JointId joint_id, float max_force) @cname("b3MotorJoint_SetMaxVelocityForce");
-
-// Get the motor joint maximum force, usually in newtons
-extern fn float get_max_velocity_force(JointId joint_id) @cname("b3MotorJoint_GetMaxVelocityForce");
-
-// Set the motor joint maximum torque, usually in newton-meters
-extern fn void set_max_velocity_torque(JointId joint_id, float max_torque) @cname("b3MotorJoint_SetMaxVelocityTorque");
-
-// Get the motor joint maximum torque, usually in newton-meters
-extern fn float get_max_velocity_torque(JointId joint_id) @cname("b3MotorJoint_GetMaxVelocityTorque");
-
-// Set the spring linear hertz stiffness
-extern fn void set_linear_hertz(JointId joint_id, float hertz) @cname("b3MotorJoint_SetLinearHertz");
-
-// Get the spring linear hertz stiffness
-extern fn float get_linear_hertz(JointId joint_id) @cname("b3MotorJoint_GetLinearHertz");
-
-// Set the spring linear damping ratio. Use 1.0 for critical damping.
-extern fn void set_linear_damping_ratio(JointId joint_id, float damping) @cname("b3MotorJoint_SetLinearDampingRatio");
-
-// Get the spring linear damping ratio.
-extern fn float get_linear_damping_ratio(JointId joint_id) @cname("b3MotorJoint_GetLinearDampingRatio");
-
-// Set the spring angular hertz stiffness
-extern fn void set_angular_hertz(JointId joint_id, float hertz) @cname("b3MotorJoint_SetAngularHertz");
-
-// Get the spring angular hertz stiffness
-extern fn float get_angular_hertz(JointId joint_id) @cname("b3MotorJoint_GetAngularHertz");
-
-// Set the spring angular damping ratio. Use 1.0 for critical damping.
-extern fn void set_angular_damping_ratio(JointId joint_id, float damping) @cname("b3MotorJoint_SetAngularDampingRatio");
-
-// Get the spring angular damping ratio.
-extern fn float get_angular_damping_ratio(JointId joint_id) @cname("b3MotorJoint_GetAngularDampingRatio");
-
-// Set the maximum spring force in newtons.
-extern fn void set_max_spring_force(JointId joint_id, float max_force) @cname("b3MotorJoint_SetMaxSpringForce");
-
-// Get the maximum spring force in newtons.
-extern fn float get_max_spring_force(JointId joint_id) @cname("b3MotorJoint_GetMaxSpringForce");
-
-// Set the maximum spring torque in newtons * meters
-extern fn void set_max_spring_torque(JointId joint_id, float max_torque) @cname("b3MotorJoint_SetMaxSpringTorque");
-
-// Get the maximum spring torque in newtons * meters
-extern fn float get_max_spring_torque(JointId joint_id) @cname("b3MotorJoint_GetMaxSpringTorque");
+// b3CreateMotorJoint; wrapped by create, which returns an Optional.
+extern fn MotorJointId c_create(WorldId world_id, MotorJointDef* def) @cname("b3CreateMotorJoint") @private;

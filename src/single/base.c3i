@@ -3,6 +3,18 @@
 
 module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 
+// ---- Faults
+
+// Box3D rejected the input: an invalid definition, a locked world (creating from inside a
+// callback) or a limit reached. Box3D logs the reason through its log function.
+faultdef INVALID_INPUT;
+// The geometry could not be built: degenerate or too complex input.
+faultdef GEOMETRY_FAILED;
+// A file could not be read or written, or its content is not what Box3D expects.
+faultdef IO_ERROR;
+// Serialized data failed validation.
+faultdef INVALID_DATA;
+
 // ---- Constants (from #define)
 
 const int NULL_INDEX = -1; // B3_NULL_INDEX

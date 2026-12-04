@@ -3,15 +3,14 @@
 
 Reads clang's JSON AST of box3d/box3d.h, once per precision, and writes src/single/ and
 src/double/ (both entirely generated):
-  <group>.c3i          types, constants and extern functions
-  <group>_inline.c3    the header's static inline functions, translated to C3
-                       (an interface file may not contain function bodies)
+  <group>.c3i   types, constants and extern functions
+  <group>.c3    function bodies: the headers' static inline functions translated to C3, the
+                Optional wrappers (see FAULTS, OPTIONAL) and the math operators (OPERATORS)
 <group> is the Doxygen group Box3D files a declaration under (body, world, hull, ...), else its
-header. b3Topic_Method functions go in module box3d::topic as method (b3Body_GetPosition ->
-box3d::body::get_position); everything else is in module box3d. Each module line is gated on
-the BOX3D_DOUBLE_PRECISION feature, so a build compiles one precision.
-It also writes src/optional.c3, shared by both: Optional-returning wrappers for the functions
-that report failure through their return value (see FAULTS and OPTIONAL).
+header. Functions become methods of an object's handle, functions of the object's module, or
+stay in box3d (see OBJECTS): b3Body_GetPosition -> BodyId.get_position, b3CreateBody ->
+box3d::body::create. Each joint kind gets its own id type (RevoluteJointId). Every module line is
+gated on the BOX3D_DOUBLE_PRECISION feature, so a build compiles one precision.
 
 Usage: scripts/gen-binding.py [--include DIR]
 DIR is the Box3D include directory. It defaults to $BOX3D_WORK/src/include, i.e. the checkout
@@ -174,6 +173,91 @@ OPTIONAL = {
     "b3ValidateCompound": "INVALID_DATA",
     "b3CreatePlayer": "INVALID_DATA",
 }
+
+# The objects of the API: C name -> (C type of its handle, C3 module). A function becomes a
+# method on the handle when its first parameter is the handle and its name mentions the object
+# (b3Body_GetPosition, b3DestroyBody -> BodyId.destroy, b3CloneHull -> HullData.clone), and a
+# function of the object's module when it returns the handle or is the object's Default...Def
+# (b3CreateBody -> body::create, b3CreateCylinder -> hull::create_cylinder). Joint kinds
+# (b3RevoluteJoint_*) are added automatically, each with its own id type and module
+# joint::<kind>. Everything else stays in box3d.
+OBJECTS = {
+    "World": ("b3WorldId", "world"),
+    "Body": ("b3BodyId", "body"),
+    "Shape": ("b3ShapeId", "shape"),
+    "Joint": ("b3JointId", "joint"),
+    "Contact": ("b3ContactId", "contact"),
+    "DynamicTree": ("b3DynamicTree*", "dynamic_tree"),
+    "Recording": ("b3Recording*", "recording"),
+    "RecPlayer": ("b3RecPlayer*", "rec_player"),
+    "AABB": ("b3AABB", "aabb"),
+    "Hull": ("b3HullData*", "hull"),
+    "Mesh": ("b3MeshData*", "mesh"),
+    "HeightField": ("b3HeightFieldData*", "height_field"),
+    "Compound": ("b3CompoundData*", "compound"),
+}
+# Other words that name an object in function names: b3CreatePlayer.
+OBJECT_ALIASES = {"Player": "RecPlayer"}
+# Value types: never placed by return type (b3MakeAABB stays box3d::make_aabb).
+VALUE_OBJECTS = {"AABB"}
+
+# Math functions that also get an operator, as a method of their first operand. A float first
+# operand makes a symmetric operator on the second (s * v and v * s). Skipped where a type is
+# an alias (Pos is Vec3 in single precision).
+OPERATORS = [
+    ("b3Add", "+"),
+    ("b3Sub", "-"),
+    ("b3Neg", "-"),
+    ("b3MulSV", "*"),
+    ("b3MulQuat", "*"),
+    ("b3RotateVector", "*"),
+    ("b3AddMM", "+"),
+    ("b3SubMM", "-"),
+    ("b3NegateMat3", "-"),
+    ("b3MulMM", "*"),
+    ("b3MulMV", "*"),
+    ("b3MulSM", "*"),
+    ("b3MulTransforms", "*"),
+    ("b3TransformPoint", "*"),
+    ("b3OffsetPos", "+"),
+    ("b3SubPos", "-"),
+    ("b3MulWorldTransforms", "*"),
+    ("b3TransformWorldPoint", "*"),
+]
+
+
+class Obj:
+    def __init__(self, key, ctype, module, recv=None):
+        self.key, self.ctype, self.module = key, ctype, module
+        self.words = [camel_words(key)] + [
+            camel_words(a) for a, k in OBJECT_ALIASES.items() if k == key
+        ]
+        self.ptr = ctype.endswith("*")
+        self.typed = recv is not None  # has its own id type (joint kinds)
+        self.recv = recv or type_name(ctype.rstrip("*"))  # C3 type of self
+
+    def found(self, words):
+        """(start, length) of this object's name in a list of words, or None."""
+        for ws in self.words:
+            for i in range(len(words) - len(ws) + 1):
+                if words[i : i + len(ws)] == ws:
+                    return i, len(ws)
+        return None
+
+
+class Place:
+    """Where a function goes: a method of recv (an Obj), or a function of module (None = box3d)."""
+
+    def __init__(self, module, name, recv=None, ret=None):
+        self.module, self.name, self.recv, self.ret = module, name, recv, ret
+
+    def decl(self):
+        return f"{self.recv.recv}.{self.name}" if self.recv else self.name
+
+
+def ctype_key(qt):
+    return re.sub(r"\bconst\b|\s|\bstruct\b", "", qt)
+
 
 # Headers whose declarations without a Doxygen group are filed by a group named in them.
 TOPIC_HEADERS = {"types"}
@@ -908,7 +992,9 @@ class Generator:
         self.sections = {}  # (file, module, kind) -> list of lines (dict for "libc")
         self.place = (None, None)  # (file, module) of the declaration being emitted
         self.optional = {}  # C name -> fault, for the functions wrapped as Optionals
-        self.wrappers = []  # C3 source of the Optional wrappers
+        self.places = {}  # C function name -> Place
+        self.self_name = None  # C name of the parameter that is self in the current function
+        self.alias_types = set()  # C3 types that are aliases of another type
         self.pre_aliases = []  # aliases the record being emitted needs
 
     def load(self):
@@ -946,18 +1032,47 @@ class Generator:
             if d.get("name", "").startswith("b3") and not d.get("isImplicit")
         ]
 
-    def fn_place(self, cname):
-        """(module, C3 name) of a function. b3Topic_Method goes to module box3d::topic as
-        method; anything else stays in box3d (module None). A renamed function
-        (b3CreateWorld -> b3CreateWorldDoublePrecision in double precision builds) keeps the
-        name it is called by in C."""
-        orig = self.renames.get(cname, cname)
+    def place_fn(self, d):
+        orig = self.renames.get(d["name"], d["name"])
+        ps = [c for c in d.get("inner", []) if c["kind"] == "ParmVarDecl"]
+        first = ctype_key(ps[0]["type"]["qualType"]) if ps else None
+        ret = ctype_key(re.match(r"(.*?)\s*\(", d["type"]["qualType"]).group(1))
         m = re.fullmatch(r"b3([A-Za-z0-9]+)_(\w+)", orig)
         if m:
-            mod, name = snake(m.group(1)), ident(m.group(2))
-        else:
-            mod, name = None, fn_name(orig)
-        return (mod, "c_" + name) if orig in self.optional else (mod, name)
+            obj = self.objects.get(m.group(1))
+            if obj is None:
+                raise GenError(f"no OBJECTS entry for the prefix of {orig}")
+            name = ident(m.group(2))
+            return Place(None, name, obj) if first == obj.ctype else Place(obj.module, name)
+        words = camel_words(orig[2:])
+
+        def strip(obj):
+            at = obj.found(words)
+            if not at:
+                return fn_name(orig)
+            i, n = at
+            return ident("".join(words[:i] + words[i + n :]))
+
+        def best(objs):
+            named = [o for o in objs if o.found(words)]
+            if named:
+                return max(named, key=lambda o: o.found(words)[1])
+            return objs[0] if len(objs) == 1 else None
+
+        objs = self.objects.values()
+        recv = best([o for o in objs if o.ctype == first and o.found(words)])
+        if recv:
+            return Place(None, strip(recv), recv)
+        owner = best([o for o in objs if o.ctype == ret and o.key not in VALUE_OBJECTS])
+        if owner:
+            # a joint kind's create returns its own id type
+            return Place(owner.module, strip(owner), ret=owner.recv if owner.typed else None)
+        m = re.fullmatch(r"Default(\w+)Def", orig[2:])
+        if m:
+            for o in objs:
+                if camel_words(m.group(1)) in o.words:
+                    return Place(o.module, "default_def")
+        return Place(None, fn_name(orig))
 
     def qualify(self, module, name):
         """How code in the current module refers to name in module."""
@@ -966,7 +1081,18 @@ class Generator:
         return f"{module or 'box3d'}::{name}"
 
     def fn_ref(self, cname):
-        return self.qualify(*self.fn_place(cname))
+        pl = self.places[cname]
+        orig = self.renames.get(cname, cname)
+        if orig in self.optional:
+            return self.qualify(None if pl.recv else pl.module, self.raw_name(orig, pl))
+        if pl.recv:
+            return f"{pl.recv.recv}.{pl.name}"
+        return self.qualify(pl.module, pl.name)
+
+    def raw_name(self, orig, pl):
+        """The private extern behind an Optional wrapper: in box3d for a method, else beside
+        the wrapper in its module."""
+        return "c_" + (fn_name(orig) if pl.recv else pl.name)
 
     def topic_of(self, cname):
         """The group whose words appear in a name, longest first: b3HullData -> hull,
@@ -1018,6 +1144,8 @@ class Generator:
 
     def local(self, name):
         """A parameter or local variable name; C3 does not let it shadow a function."""
+        if name == self.self_name:
+            return "self"
         s = ident(name)
         return s + "_" if s in self.module_fns.get(self.place[1], ()) else s
 
@@ -1043,11 +1171,28 @@ class Generator:
             ranges, tags = doxygen_groups(path)
             for g in [r[2] for r in ranges] + list(tags.values()):
                 self.topics[g] = [w.capitalize() for w in g.split("_")]
+        fns = [d for d in header_decls if d["kind"] == "FunctionDecl"]
+        self.objects = {k: Obj(k, *v) for k, v in OBJECTS.items()}
+        kinds = set()
+        for d in fns:
+            orig = self.renames.get(d["name"], d["name"])
+            m = re.fullmatch(r"b3(\w+)Joint_\w+", orig) or re.fullmatch(r"b3Create(\w+)Joint", orig)
+            if m:
+                kinds.add(m.group(1))
+        for k in sorted(kinds):
+            self.objects[k + "Joint"] = Obj(
+                k + "Joint", "b3JointId", f"joint::{snake(k)}", f"{k}JointId"
+            )
+            self.section("joint_ids", snake(k + "Joint"), None).append(
+                f"\n// The id of a {snake(k).replace('_', ' ')} joint: has its methods, and converts to JointId\n"
+                f"// implicitly. A JointId converts to it only with an explicit cast.\n"
+                f"typedef {k}JointId = inline JointId;"
+            )
+
         externs = {
             self.renames.get(d["name"], d["name"]): d
-            for d in header_decls
-            if d["kind"] == "FunctionDecl"
-            and not any(c["kind"] == "CompoundStmt" for c in d.get("inner", []))
+            for d in fns
+            if not any(c["kind"] == "CompoundStmt" for c in d.get("inner", []))
         }
         for cname, d in externs.items():
             if re.match(r"b3Create", cname) and self.ret(d).endswith("Id"):
@@ -1056,12 +1201,25 @@ class Generator:
             if cname not in externs:
                 raise GenError(f"OPTIONAL lists {cname}, which the headers do not declare")
             self.optional[cname] = fault
-        for d in header_decls:
-            if d["kind"] == "FunctionDecl":
-                mod, name = self.fn_place(d["name"])
-                self.module_fns.setdefault(mod, set()).add(name)
-                if name.startswith("c_"):
-                    self.module_fns[mod].add(name[2:])
+
+        seen = {}
+        for d in fns:
+            pl = self.places[d["name"]] = self.place_fn(d)
+            key = (pl.recv.recv if pl.recv else None, pl.module, pl.name)
+            if key in seen:
+                raise GenError(f"{d['name']} and {seen[key]} both map to {pl.decl()}")
+            seen[key] = d["name"]
+            if not pl.recv:
+                self.module_fns.setdefault(pl.module, set()).add(pl.name)
+            orig = self.renames.get(d["name"], d["name"])
+            if orig in self.optional:
+                self.module_fns.setdefault(None if pl.recv else pl.module, set()).add(
+                    self.raw_name(orig, pl)
+                )
+        joint_methods = {k[2] for k in seen if k[0] == "JointId"}
+        for (recv, _, name), cname in seen.items():
+            if recv and recv.endswith("JointId") and recv != "JointId" and name in joint_methods:
+                raise GenError(f"{cname}: {recv}.{name} would hide JointId.{name}")
         complete = {
             d["name"]
             for d in header_decls
@@ -1073,8 +1231,7 @@ class Generator:
         for d in header_decls:
             k = d["kind"]
             if k == "FunctionDecl":
-                mod, _ = self.fn_place(d["name"])
-                self.place = (self.file_of(d), mod)
+                self.place = (self.file_of(d), self.places[d["name"]].module)
                 if any(c["kind"] == "CompoundStmt" for c in d.get("inner", [])):
                     self.inline_fn(d, tr, self.section("inline"))
                 else:
@@ -1098,6 +1255,8 @@ class Generator:
                 self.place = (self.macro_file(mname), None)
                 self.macro(d, tr, self.section("macros"))
         self.section("extra_macros", "id", None).append(EXTRA_MACROS.rstrip())
+        self.section("faults", "base", None).append(FAULTS.rstrip())
+        self.operators({d["name"]: d for d in fns})
 
         for name, s, a, place in self.measure_sizes():
             self.section("asserts", *place).append(
@@ -1259,17 +1418,20 @@ class Generator:
         out.append("")
         emit_comment(out, d)
         out.append(f"alias {type_name(cname)} = {self.types.c3(qt)};")
+        self.alias_types.add(type_name(cname))
 
     # -- functions
 
-    def params(self, d):
+    def params(self, d, pl=None):
+        """Parameter list; the first parameter is self in a method (pl.recv)."""
         ps = []
-        for i, p in enumerate(
-            c for c in d.get("inner", []) if c["kind"] == "ParmVarDecl"
-        ):
-            ps.append(
-                f"{self.types.c3(p['type']['qualType'])} {self.local(p.get('name') or f'arg{i}')}"
-            )
+        self.self_name = None
+        for i, p in enumerate(c for c in d.get("inner", []) if c["kind"] == "ParmVarDecl"):
+            if i == 0 and pl and pl.recv:
+                self.self_name = p.get("name")
+                ps.append(f"{pl.recv.recv}{'*' if pl.recv.ptr else ''} self")
+                continue
+            ps.append(f"{self.types.c3(p['type']['qualType'])} {self.local(p.get('name') or f'arg{i}')}")
         return ", ".join(ps)
 
     def ret(self, d):
@@ -1280,41 +1442,42 @@ class Generator:
             return
         if d.get("variadic"):
             raise GenError(f"variadic function {d['name']}")
-        mod, name = self.fn_place(d["name"])
+        pl = self.places[d["name"]]
         orig = self.renames.get(d["name"], d["name"])
+        ret = pl.ret or self.ret(d)
         out.append("")
         if orig in self.optional:
-            out.append(f"// Raw {orig}; box3d::{name[2:]} wraps it in an Optional.")
+            out.append(f"// {orig}; wrapped by {pl.decl()}, which returns an Optional.")
             out.append(
-                f'extern fn {self.ret(d)} {name}({self.params(d)}) @cname("{d["name"]}") @private;'
+                f'extern fn {ret} {self.raw_name(orig, pl)}({self.params(d)}) @cname("{d["name"]}") @private;'
             )
-            self.wrapper(d, name, self.optional[orig])
+            self.wrapper(d, pl, ret, self.optional[orig])
             return
         emit_comment(out, d)
-        out.append(
-            f'extern fn {self.ret(d)} {name}({self.params(d)}) @cname("{d["name"]}");'
-        )
+        out.append(f'extern fn {ret} {pl.decl()}({self.params(d, pl)}) @cname("{d["name"]}");')
 
-    def wrapper(self, d, raw, fault):
-        ret = self.ret(d)
-        params = self.params(d)
+    def wrapper(self, d, pl, ret, fault):
+        orig = self.renames.get(d["name"], d["name"])
+        raw = self.raw_name(orig, pl)
+        params = self.params(d, pl)
         args = ", ".join(p.rsplit(" ", 1)[1] for p in params.split(", ")) if params else ""
-        out = [""]
+        fault_ref = self.qualify(None, fault)
+        out = self.section("inline")
+        out.append("")
         emit_comment(out, d)
-        if ret == "bool":
-            out.append(f"// Fails with {fault}.")
-            out += [f"fn void? {raw[2:]}({params}) @inline", "{",
-                    f"\tif (!{raw}({args})) return {fault}~;", "}"]
+        out.append(f"// Fails with box3d::{fault}.")
+        if self.ret(d) == "bool":
+            out += [f"fn void? {pl.decl()}({params}) @inline", "{",
+                    f"\tif (!{raw}({args})) return {fault_ref}~;", "}"]
         else:
-            test = "is_null(result)" if ret.endswith("Id") else "!result"
-            out.append(f"// Fails with {fault}.")
-            out += [f"fn {ret}? {raw[2:]}({params}) @inline", "{",
+            test = "result.index1 == 0" if ret.endswith("Id") else "!result"
+            out += [f"fn {ret}? {pl.decl()}({params}) @inline", "{",
                     f"\t{ret} result = {raw}({args});",
-                    f"\tif ({test}) return {fault}~;",
+                    f"\tif ({test}) return {fault_ref}~;",
                     "\treturn result;", "}"]
-        self.wrappers.append(out)
 
     def inline_fn(self, d, tr, out):
+        pl = self.places[d["name"]]
         body = next(c for c in d["inner"] if c["kind"] == "CompoundStmt")
         attrs = (
             " @inline"
@@ -1323,10 +1486,31 @@ class Generator:
         )
         out.append("")
         emit_comment(out, d)
-        out.append(f"fn {self.ret(d)} {self.fn_place(d['name'])[1]}({self.params(d)}){attrs}")
+        params = self.params(d, pl)
+        out.append(f"fn {pl.ret or self.ret(d)} {pl.decl()}({params}){attrs}")
         out.append("{")
         tr.stmt(body, "\t", out)
         out.append("}")
+        self.self_name = None
+
+    def operators(self, decls):
+        for cname, op in OPERATORS:
+            d = decls.get(cname)
+            if d is None:
+                raise GenError(f"OPERATORS lists {cname}, which the headers do not declare")
+            ps = [self.types.c3(c["type"]["qualType"]) for c in d["inner"] if c["kind"] == "ParmVarDecl"]
+            ret = self.ret(d)
+            if any(t in self.alias_types for t in ps + [ret]):
+                continue
+            self.place = (self.file_of(d), None)
+            name, ref = self.places[cname].name, self.fn_ref(cname)
+            out = self.section("operators")
+            if len(ps) == 1:
+                out.append(f"fn {ret} {ps[0]}.{name}(self) @operator({op}) @inline => {ref}(self);")
+            elif ps[0] == "float":
+                out.append(f"fn {ret} {ps[1]}.{name}(self, float s) @operator_s({op}) @inline => {ref}(s, self);")
+            else:
+                out.append(f"fn {ret} {ps[0]}.{name}(self, {ps[1]} b) @operator({op}) @inline => {ref}(self, b);")
 
     def static_const(self, d, tr, out):
         if not d.get("init"):
@@ -1434,9 +1618,11 @@ VARIANTS = [
 
 # Sections of an interface file, in order, with their heading.
 SECTIONS = [
+    ("faults", "Faults"),
     ("macros", "Constants (from #define)"),
     ("extra_macros", "Macros"),
     ("types", "Types"),
+    ("joint_ids", "Joint id type"),
     ("consts", "Constants (static const)"),
     ("fns", "Functions"),
     ("asserts", "Layout checks: sizes and alignments measured from the C headers on this host"),
@@ -1478,8 +1664,11 @@ def write_variant(include, out, rev, v):
             (out / f"{file}.c3i").write_text("\n".join(head + iface) + "\n")
             written.append(f"{file}.c3i")
         inl = []
-        for mod in modules(file, {"inline"}):
-            body = sections[(file, mod, "inline")]
+        for mod in modules(file, {"inline", "operators"}):
+            body = sections.get((file, mod, "inline"), [])
+            ops = sections.get((file, mod, "operators"))
+            if ops:
+                body = body + ["", "// ---- Operators"] + ops
             uses_math = any("math::" in ln for ln in body)
             # Only where needed: std::math declares its own Vec3/Matrix3, which clash with
             # box3d's inside a submodule.
@@ -1495,18 +1684,20 @@ def write_variant(include, out, rev, v):
                     inl.append(f"extern fn {g.types.c3(m.group(1))} {name}({ps}) @private;")
             inl += body
         if inl:
-            inline_head = head + ["// Static inline functions of the Box3D headers, translated to C3."]
-            (out / f"{file}_inline.c3").write_text("\n".join(inline_head + inl) + "\n")
-            written.append(f"{file}_inline.c3")
+            code_head = head + [
+                "// Function bodies: the headers' static inline functions translated to C3, and the",
+                "// Optional wrappers of the functions that report failure through their return value.",
+            ]
+            (out / f"{file}.c3").write_text("\n".join(code_head + inl) + "\n")
+            written.append(f"{file}.c3")
         for (f, _, k), lines in sections.items():
             if f == file:
                 n_extern += k == "fns" and sum(1 for ln in lines if ln.startswith("extern fn"))
                 n_inline += k == "inline" and sum(1 for ln in lines if ln.startswith("fn "))
                 n_types += k == "asserts" and len(lines)
     print(
-        f"{v.name}/: {len(written)} files, {n_extern} extern functions, {n_inline} inline functions, {n_types} types"
+        f"{v.name}/: {len(written)} files, {n_extern} extern functions, {n_inline} functions with bodies, {n_types} types"
     )
-    return g.wrappers
 
 
 def main():
@@ -1532,24 +1723,8 @@ def main():
         or "unknown"
     )
 
-    wrappers = [
+    for variant in VARIANTS:
         write_variant(include, Path(args.out) / variant.name, rev, variant)
-        for variant in VARIANTS
-    ]
-    if any(w != wrappers[0] for w in wrappers):
-        raise GenError("the Optional wrappers differ between precisions")
-    lines = [
-        f"// Generated by scripts/gen-binding.py from erincatto/box3d @ {rev}. Do not edit.",
-        "// Optional-returning wrappers for the Box3D functions that report failure through their",
-        "// return value. Shared by both precisions: it only names types they both declare.",
-        "module box3d;",
-        "",
-        FAULTS.rstrip(),
-    ]
-    for w in wrappers[0]:
-        lines += w
-    (Path(args.out) / "optional.c3").write_text("\n".join(lines) + "\n")
-    print(f"optional.c3: {len(wrappers[0])} wrappers")
 
 
 if __name__ == "__main__":

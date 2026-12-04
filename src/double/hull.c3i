@@ -158,29 +158,14 @@ struct BoxHull
 
 // ---- Functions
 
-// Raw b3CreateCylinder; box3d::create_cylinder wraps it in an Optional.
-extern fn HullData* c_create_cylinder(float height, float radius, float y_offset, int sides) @cname("b3CreateCylinder") @private;
-
-// Raw b3CreateCone; box3d::create_cone wraps it in an Optional.
-extern fn HullData* c_create_cone(float height, float radius1, float radius2, int slices) @cname("b3CreateCone") @private;
-
-// Raw b3CreateRock; box3d::create_rock wraps it in an Optional.
-extern fn HullData* c_create_rock(float radius) @cname("b3CreateRock") @private;
-
-// Raw b3CreateComplexHull; box3d::create_complex_hull wraps it in an Optional.
-extern fn HullData* c_create_complex_hull(float radius) @cname("b3CreateComplexHull") @private;
-
-// Raw b3CreateHull; box3d::create_hull wraps it in an Optional.
-extern fn HullData* c_create_hull(Vec3* points, int point_count, int max_vertex_count) @cname("b3CreateHull") @private;
-
-// Raw b3CloneHull; box3d::clone_hull wraps it in an Optional.
+// b3CloneHull; wrapped by HullData.clone, which returns an Optional.
 extern fn HullData* c_clone_hull(HullData* hull) @cname("b3CloneHull") @private;
 
-// Raw b3CloneAndTransformHull; box3d::clone_and_transform_hull wraps it in an Optional.
+// b3CloneAndTransformHull; wrapped by HullData.clone_and_transform, which returns an Optional.
 extern fn HullData* c_clone_and_transform_hull(HullData* original, Transform transform, Vec3 scale) @cname("b3CloneAndTransformHull") @private;
 
 // Destroy a hull. NULL is ignored.
-extern fn void destroy_hull(HullData* hull) @cname("b3DestroyHull");
+extern fn void HullData.destroy(HullData* self) @cname("b3DestroyHull");
 
 // Make a cube as a hull. Do not call b3DestroyHull on this.
 extern fn BoxHull make_cube_hull(float half_width) @cname("b3MakeCubeHull");
@@ -221,3 +206,22 @@ $assert HullHalfEdge::size == 4 && HullHalfEdge::alignment == 1;
 $assert HullFace::size == 1 && HullFace::alignment == 1;
 $assert HullData::size == 152 && HullData::alignment == 8;
 $assert BoxHull::size == 696 && BoxHull::alignment == 8;
+
+module box3d::hull @feat(BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
+// b3CreateCylinder; wrapped by create_cylinder, which returns an Optional.
+extern fn HullData* c_create_cylinder(float height, float radius, float y_offset, int sides) @cname("b3CreateCylinder") @private;
+
+// b3CreateCone; wrapped by create_cone, which returns an Optional.
+extern fn HullData* c_create_cone(float height, float radius1, float radius2, int slices) @cname("b3CreateCone") @private;
+
+// b3CreateRock; wrapped by create_rock, which returns an Optional.
+extern fn HullData* c_create_rock(float radius) @cname("b3CreateRock") @private;
+
+// b3CreateComplexHull; wrapped by create_complex, which returns an Optional.
+extern fn HullData* c_create_complex(float radius) @cname("b3CreateComplexHull") @private;
+
+// b3CreateHull; wrapped by create, which returns an Optional.
+extern fn HullData* c_create(Vec3* points, int point_count, int max_vertex_count) @cname("b3CreateHull") @private;

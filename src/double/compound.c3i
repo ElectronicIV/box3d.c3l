@@ -250,34 +250,28 @@ alias CompoundQueryFcn = fn bool(CompoundData* compound, int child_index, void* 
 // ---- Functions
 
 // Get a child shape of a compound.
-extern fn ChildShape get_compound_child(CompoundData* compound, int child_index) @cname("b3GetCompoundChild");
+extern fn ChildShape CompoundData.get_child(CompoundData* self, int child_index) @cname("b3GetCompoundChild");
 
 // Query a compound shape for children that overlap an AABB.
-extern fn void query_compound(CompoundData* compound, Aabb aabb, CompoundQueryFcn fcn, void* context) @cname("b3QueryCompound");
+extern fn void CompoundData.query(CompoundData* self, Aabb aabb, CompoundQueryFcn fcn, void* context) @cname("b3QueryCompound");
 
 // Access a child capsule by index.
-extern fn CompoundCapsule get_compound_capsule(CompoundData* compound, int index) @cname("b3GetCompoundCapsule");
+extern fn CompoundCapsule CompoundData.get_capsule(CompoundData* self, int index) @cname("b3GetCompoundCapsule");
 
 // Access a child hull by index.
-extern fn CompoundHull get_compound_hull(CompoundData* compound, int index) @cname("b3GetCompoundHull");
+extern fn CompoundHull CompoundData.get_hull(CompoundData* self, int index) @cname("b3GetCompoundHull");
 
 // Access a child mesh by index.
-extern fn CompoundMesh get_compound_mesh(CompoundData* compound, int index) @cname("b3GetCompoundMesh");
+extern fn CompoundMesh CompoundData.get_mesh(CompoundData* self, int index) @cname("b3GetCompoundMesh");
 
 // Access a child sphere by index.
-extern fn CompoundSphere get_compound_sphere(CompoundData* compound, int index) @cname("b3GetCompoundSphere");
+extern fn CompoundSphere CompoundData.get_sphere(CompoundData* self, int index) @cname("b3GetCompoundSphere");
 
 // Access the compound material array.
-extern fn SurfaceMaterial* get_compound_materials(CompoundData* compound) @cname("b3GetCompoundMaterials");
-
-// Raw b3CreateCompound; box3d::create_compound wraps it in an Optional.
-extern fn CompoundData* c_create_compound(CompoundDef* def) @cname("b3CreateCompound") @private;
+extern fn SurfaceMaterial* CompoundData.get_materials(CompoundData* self) @cname("b3GetCompoundMaterials");
 
 // Destroy a compound shape.
-extern fn void destroy_compound(CompoundData* compound) @cname("b3DestroyCompound");
-
-// Raw b3ValidateCompound; box3d::validate_compound wraps it in an Optional.
-extern fn CompoundData* c_validate_compound(char* bytes, int byte_count) @cname("b3ValidateCompound") @private;
+extern fn void CompoundData.destroy(CompoundData* self) @cname("b3DestroyCompound");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
@@ -292,3 +286,13 @@ $assert CompoundHull::size == 40 && CompoundHull::alignment == 8;
 $assert CompoundMesh::size == 64 && CompoundMesh::alignment == 8;
 $assert CompoundSphere::size == 20 && CompoundSphere::alignment == 4;
 $assert ChildShape::size == 80 && ChildShape::alignment == 8;
+
+module box3d::compound @feat(BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
+// b3CreateCompound; wrapped by create, which returns an Optional.
+extern fn CompoundData* c_create(CompoundDef* def) @cname("b3CreateCompound") @private;
+
+// b3ValidateCompound; wrapped by validate, which returns an Optional.
+extern fn CompoundData* c_validate(char* bytes, int byte_count) @cname("b3ValidateCompound") @private;

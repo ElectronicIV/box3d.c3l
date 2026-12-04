@@ -103,8 +103,23 @@ struct HeightFieldData
 
 // ---- Functions
 
+// Destroy a height field.
+extern fn void HeightFieldData.destroy(HeightFieldData* self) @cname("b3DestroyHeightField");
+
+// Save input height data to a file
+extern fn void dump_height_data(HeightFieldDef* data, ZString file_name) @cname("b3DumpHeightData");
+
+// ---- Layout checks: sizes and alignments measured from the C headers on this host
+
+$assert HeightFieldDef::size == 48 && HeightFieldDef::alignment == 8;
+$assert HeightFieldData::size == 96 && HeightFieldData::alignment == 8;
+
+module box3d::height_field @feat(BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
 // Create a generic height field.
-extern fn HeightFieldData* create_height_field(HeightFieldDef* data) @cname("b3CreateHeightField");
+extern fn HeightFieldData* create(HeightFieldDef* data) @cname("b3CreateHeightField");
 
 // Create a grid as a height field.
 extern fn HeightFieldData* create_grid(int row_count, int column_count, Vec3 scale, bool make_holes) @cname("b3CreateGrid");
@@ -112,16 +127,5 @@ extern fn HeightFieldData* create_grid(int row_count, int column_count, Vec3 sca
 // Create a wave grid as a height field.
 extern fn HeightFieldData* create_wave(int row_count, int column_count, Vec3 scale, float row_frequency, float column_frequency, bool make_holes) @cname("b3CreateWave");
 
-// Destroy a height field.
-extern fn void destroy_height_field(HeightFieldData* height_field) @cname("b3DestroyHeightField");
-
-// Save input height data to a file
-extern fn void dump_height_data(HeightFieldDef* data, ZString file_name) @cname("b3DumpHeightData");
-
-// Raw b3LoadHeightField; box3d::load_height_field wraps it in an Optional.
-extern fn HeightFieldData* c_load_height_field(ZString file_name) @cname("b3LoadHeightField") @private;
-
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
-
-$assert HeightFieldDef::size == 48 && HeightFieldDef::alignment == 8;
-$assert HeightFieldData::size == 96 && HeightFieldData::alignment == 8;
+// b3LoadHeightField; wrapped by load, which returns an Optional.
+extern fn HeightFieldData* c_load(ZString file_name) @cname("b3LoadHeightField") @private;

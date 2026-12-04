@@ -12,14 +12,23 @@ struct FilterJointDef
 	JointDef base;
 }
 
-// ---- Functions
+// ---- Joint id type
 
-// Use this to initialize your joint definition
-extern fn FilterJointDef default_filter_joint_def() @cname("b3DefaultFilterJointDef");
 
-// Raw b3CreateFilterJoint; box3d::create_filter_joint wraps it in an Optional.
-extern fn JointId c_create_filter_joint(WorldId world_id, FilterJointDef* def) @cname("b3CreateFilterJoint") @private;
+// The id of a filter joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef FilterJointId = inline JointId;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert FilterJointDef::size == 112 && FilterJointDef::alignment == 8;
+
+module box3d::joint::filter @feat(!BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
+// Use this to initialize your joint definition
+extern fn FilterJointDef default_def() @cname("b3DefaultFilterJointDef");
+
+// b3CreateFilterJoint; wrapped by create, which returns an Optional.
+extern fn FilterJointId c_create(WorldId world_id, FilterJointDef* def) @cname("b3CreateFilterJoint") @private;

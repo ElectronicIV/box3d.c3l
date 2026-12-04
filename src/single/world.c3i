@@ -354,23 +354,268 @@ struct ExplosionDef
 
 // ---- Functions
 
-// Use this to initialize your world definition
-extern fn WorldDef default_world_def() @cname("b3DefaultWorldDef");
-
 // Use this to initialize your explosion definition
 extern fn ExplosionDef default_explosion_def() @cname("b3DefaultExplosionDef");
 
-// Raw b3CreateWorld; box3d::create_world wraps it in an Optional.
-extern fn WorldId c_create_world(WorldDef* def) @cname("b3CreateWorld") @private;
-
 // Destroy a world
-extern fn void destroy_world(WorldId world_id) @cname("b3DestroyWorld");
+extern fn void WorldId.destroy(WorldId self) @cname("b3DestroyWorld");
 
 // Get the current number of worlds
 extern fn int get_world_count() @cname("b3GetWorldCount");
 
 // Get the maximum number of simultaneous worlds that have been created
 extern fn int get_max_world_count() @cname("b3GetMaxWorldCount");
+
+// World id validation. Provides validation for up to 64K allocations.
+extern fn bool WorldId.is_valid(WorldId self) @cname("b3World_IsValid");
+
+// Simulate a world for one time step. This performs collision detection, integration, and
+// constraint solution. A time step of zero runs the broad-phase and collision, but skips the
+// solver. So you can still get contact and sensor events.
+// @param worldId The world to simulate
+// @param timeStep The amount of time to simulate, this should be a fixed number. Usually 1/60.
+// @param subStepCount The number of sub-steps, increasing the sub-step count can increase
+// accuracy. Usually 4.
+extern fn void WorldId.step(WorldId self, float time_step, int sub_step_count) @cname("b3World_Step");
+
+// The pull model for tasking. Instead of getting task callbacks from b3World_Step you can call
+// this to kick off a step and get an array of tasks to execute.
+extern fn TaskBatch WorldId.begin_step(WorldId self, float time_step, int sub_step_count) @cname("b3World_BeginStep");
+
+// Call this after executing each task batch. The step is done when the batch is empty.
+extern fn TaskBatch WorldId.continue_step(WorldId self) @cname("b3World_ContinueStep");
+
+// Call this to draw shapes and other debug draw data
+extern fn void WorldId.draw(WorldId self, DebugDraw* draw, ulong mask_bits) @cname("b3World_Draw");
+
+// Get the world's bounds. This is the bounding box that covers the current simulation. May have a
+// small amount of padding.
+extern fn Aabb WorldId.get_bounds(WorldId self) @cname("b3World_GetBounds");
+
+// Get the body events for the current time step. The event data is transient. Do not store a
+// reference to this data.
+extern fn BodyEvents WorldId.get_body_events(WorldId self) @cname("b3World_GetBodyEvents");
+
+// Get sensor events for the current time step. The event data is transient. Do not store a
+// reference to this data.
+extern fn SensorEvents WorldId.get_sensor_events(WorldId self) @cname("b3World_GetSensorEvents");
+
+// Get contact events for this current time step. The event data is transient. Do not store a
+// reference to this data.
+extern fn ContactEvents WorldId.get_contact_events(WorldId self) @cname("b3World_GetContactEvents");
+
+// Get the joint events for the current time step. The event data is transient. Do not store a
+// reference to this data.
+extern fn JointEvents WorldId.get_joint_events(WorldId self) @cname("b3World_GetJointEvents");
+
+// Overlap test for all shapes that *potentially* overlap the provided AABB.
+extern fn TreeStats WorldId.overlap_aabb(WorldId self, Aabb aabb, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapAABB");
+
+// Overlap test for all shapes that overlap the provided shape proxy. The proxy points are relative
+// to the world origin, which lets the query stay precise far from the world origin.
+extern fn TreeStats WorldId.overlap_shape(WorldId self, Pos origin, ShapeProxy* proxy, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapShape");
+
+// Cast a ray into the world to collect shapes in the path of the ray.
+// Your callback function controls whether you get the closest point, any point, or n-points.
+// Ignores back-side collision on meshes and height-fields.
+// @note The callback function may receive shapes in any order
+// @param worldId The world to cast the ray against
+// @param origin The start point of the ray
+// @param translation The translation of the ray from the start point to the end point
+// @param filter Contains bit flags to filter unwanted shapes from the results
+// @param fcn A user implemented callback function
+// @param context A user context that is passed along to the callback function
+// @return traversal performance counters
+extern fn TreeStats WorldId.cast_ray(WorldId self, Pos origin, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastRay");
+
+// Cast a ray into the world to collect the closest hit. This is a convenience function. Ignores
+// initial overlap. This is less general than b3World_CastRay() and does not allow for custom
+// filtering. Ignores back-side collision on meshes and height-fields.
+extern fn RayResult WorldId.cast_ray_closest(WorldId self, Pos origin, Vec3 translation, QueryFilter filter) @cname("b3World_CastRayClosest");
+
+// Cast a shape through the world. Similar to a cast ray except that a shape is cast instead of a
+// point. The proxy points are relative to the origin and the hit points come back as world
+// positions, so the cast stays precise far from the world origin. Ignores back-side collision on
+// meshes and height-fields.
+// @see b3World_CastRay
+extern fn TreeStats WorldId.cast_shape(WorldId self, Pos origin, ShapeProxy* proxy, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastShape");
+
+// Overlap test for all shapes that *potentially* overlap the provided AABB. This only considers static bodies,
+// so it may be invoked concurrently with b3World_Step. This is not thread-safe with creation and destruction
+// operations. This is a workaround for The Legend of California and may be removed later if the workaround is no
+// longer needed. This is not part of a strategy to make concurrent queries thread-safe.
+extern fn TreeStats WorldId.overlap_aabb_static(WorldId self, Aabb aabb, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapAABB_Static");
+
+// Similar for shape overlap.
+extern fn TreeStats WorldId.overlap_shape_static(WorldId self, Pos origin, ShapeProxy* proxy, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapShape_Static");
+
+// Similar for cast ray.
+extern fn TreeStats WorldId.cast_ray_static(WorldId self, Pos origin, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastRay_Static");
+
+// Similar for cast shape.
+extern fn TreeStats WorldId.cast_shape_static(WorldId self, Pos origin, ShapeProxy* proxy, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastShape_Static");
+
+// Cast a capsule mover through the world. This is a special shape cast that handles sliding along
+// other shapes while reducing clipping. This is not a good source of information about what the
+// mover is touching. Instead use the planes returned by b3World_CollideMover. Ignores back-side
+// collision on meshes and height-fields.
+// @param worldId World to cast the mover against
+// @param origin World position the mover capsule is relative to
+// @param mover Capsule mover, relative to the origin
+// @param translation Desired mover translation
+// @param filter Contains bit flags to filter unwanted shapes from the results
+// @param fcn Optional callback for custom shape filtering
+// @param context A user context that is passed along to the callback function
+// @return the translation fraction
+extern fn float WorldId.cast_mover(WorldId self, Pos origin, Capsule* mover, Vec3 translation, QueryFilter filter, MoverFilterFcn fcn, void* context) @cname("b3World_CastMover");
+
+// Collide a capsule mover with the world, gathering collision planes that can be fed to
+// b3SolvePlanes. Useful for kinematic character movement. The mover and the returned planes are
+// relative to the origin. Ignores back-side collision on meshes and height-fields.
+extern fn void WorldId.collide_mover(WorldId self, Pos origin, Capsule* mover, QueryFilter filter, PlaneResultFcn fcn, void* context) @cname("b3World_CollideMover");
+
+// Enable/disable sleep. If your application does not need sleeping, you can gain some performance
+// by disabling sleep completely at the world level.
+// @see b3WorldDef
+extern fn void WorldId.enable_sleeping(WorldId self, bool flag) @cname("b3World_EnableSleeping");
+
+// Is body sleeping enabled?
+extern fn bool WorldId.is_sleeping_enabled(WorldId self) @cname("b3World_IsSleepingEnabled");
+
+// Enable/disable continuous collision between dynamic and static bodies. Generally you should keep
+// continuous collision enabled to prevent fast moving objects from going through static objects.
+// The performance gain from disabling continuous collision is minor.
+// @see b3WorldDef
+extern fn void WorldId.enable_continuous(WorldId self, bool flag) @cname("b3World_EnableContinuous");
+
+// Is continuous collision enabled?
+extern fn bool WorldId.is_continuous_enabled(WorldId self) @cname("b3World_IsContinuousEnabled");
+
+// Adjust the restitution threshold. It is recommended not to make this value very small
+// because it will prevent bodies from sleeping. Usually in meters per second.
+// @see b3WorldDef
+extern fn void WorldId.set_restitution_threshold(WorldId self, float value) @cname("b3World_SetRestitutionThreshold");
+
+// Get the restitution speed threshold. Usually in meters per second.
+extern fn float WorldId.get_restitution_threshold(WorldId self) @cname("b3World_GetRestitutionThreshold");
+
+// Set the number of iterations used by the restitution solver.
+// @see B3_MAX_RESTITUTION_ITERATIONS
+extern fn void WorldId.set_restitution_iterations(WorldId self, int iterations) @cname("b3World_SetRestitutionIterations");
+
+// Get the number of iterations used by the restitution solver.
+extern fn int WorldId.get_restitution_iterations(WorldId self) @cname("b3World_GetRestitutionIterations");
+
+// Enable restitution propagation.
+extern fn void WorldId.enable_restitution_propagation(WorldId self, bool flag) @cname("b3World_EnableRestitutionPropagation");
+
+// Is restitution propagation enabled?
+extern fn bool WorldId.is_restitution_propagation_enabled(WorldId self) @cname("b3World_IsRestitutionPropagationEnabled");
+
+// Adjust the hit event threshold. This controls the collision speed needed to generate a
+// b3ContactHitEvent. Usually in meters per second.
+// @see b3WorldDef::hitEventThreshold
+extern fn void WorldId.set_hit_event_threshold(WorldId self, float value) @cname("b3World_SetHitEventThreshold");
+
+// Get the hit event speed threshold. Usually in meters per second.
+extern fn float WorldId.get_hit_event_threshold(WorldId self) @cname("b3World_GetHitEventThreshold");
+
+// Register the custom filter callback. This is optional.
+extern fn void WorldId.set_custom_filter_callback(WorldId self, CustomFilterFcn fcn, void* context) @cname("b3World_SetCustomFilterCallback");
+
+// Register the pre-solve callback. This is optional.
+extern fn void WorldId.set_pre_solve_callback(WorldId self, PreSolveFcn fcn, void* context) @cname("b3World_SetPreSolveCallback");
+
+// Set the gravity vector for the entire world. Box3D has no concept of an up direction and this
+// is left as a decision for the application. Usually in m/s^2.
+// @see b3WorldDef
+extern fn void WorldId.set_gravity(WorldId self, Vec3 gravity) @cname("b3World_SetGravity");
+
+// Get the gravity vector
+extern fn Vec3 WorldId.get_gravity(WorldId self) @cname("b3World_GetGravity");
+
+// Apply a radial explosion
+// @param worldId The world id
+// @param explosionDef The explosion definition
+extern fn void WorldId.explode(WorldId self, ExplosionDef* explosion_def) @cname("b3World_Explode");
+
+// Adjust contact tuning parameters
+// @param worldId The world id
+// @param hertz The contact stiffness (cycles per second)
+// @param dampingRatio The contact bounciness with 1 being critical damping (non-dimensional)
+// @param contactSpeed The maximum contact constraint push out speed (meters per second)
+// @note Advanced feature
+extern fn void WorldId.set_contact_tuning(WorldId self, float hertz, float damping_ratio, float contact_speed) @cname("b3World_SetContactTuning");
+
+// Set the contact point recycling distance. Setting this to zero disables contact point recycling.
+// Usually in meters.
+extern fn void WorldId.set_contact_recycle_distance(WorldId self, float recycle_distance) @cname("b3World_SetContactRecycleDistance");
+
+// Get the contact point recycling distance. Usually in meters.
+extern fn float WorldId.get_contact_recycle_distance(WorldId self) @cname("b3World_GetContactRecycleDistance");
+
+// Set the maximum linear speed. Usually in m/s.
+extern fn void WorldId.set_maximum_linear_speed(WorldId self, float maximum_linear_speed) @cname("b3World_SetMaximumLinearSpeed");
+
+// Get the maximum linear speed. Usually in m/s.
+extern fn float WorldId.get_maximum_linear_speed(WorldId self) @cname("b3World_GetMaximumLinearSpeed");
+
+// Set the tolerance for gyroscopic torque. [0, 1]
+// @note modifying this only affects new bodies or bodies that get their mass updated.
+extern fn void WorldId.set_isotropic_inertia_tolerance(WorldId self, float tolerance) @cname("b3World_SetIsotropicInertiaTolerance");
+
+// Get the tolerance for gyroscopic torque. [0, 1]
+extern fn float WorldId.get_isotropic_inertia_tolerance(WorldId self) @cname("b3World_GetIsotropicInertiaTolerance");
+
+// Enable/disable constraint warm starting. Advanced feature for testing. Disabling
+// warm starting greatly reduces stability and provides no performance gain.
+extern fn void WorldId.enable_warm_starting(WorldId self, bool flag) @cname("b3World_EnableWarmStarting");
+
+// Is constraint warm starting enabled?
+extern fn bool WorldId.is_warm_starting_enabled(WorldId self) @cname("b3World_IsWarmStartingEnabled");
+
+// Enable the SSE2 fallback even when AVX2 is present. This is for testing.
+// Normally you should use the CMake build settings to disable AVX2.
+extern fn void WorldId.enable_sse2_fallback(WorldId self, bool flag) @cname("b3World_EnableSSE2Fallback");
+
+// Get the number of awake bodies
+extern fn int WorldId.get_awake_body_count(WorldId self) @cname("b3World_GetAwakeBodyCount");
+
+// Get the current world performance profile
+extern fn Profile WorldId.get_profile(WorldId self) @cname("b3World_GetProfile");
+
+// Get world counters and sizes
+extern fn Counters WorldId.get_counters(WorldId self) @cname("b3World_GetCounters");
+
+// Get max capacity. This can be used with b3WorldDef to avoid run-time allocations and copies
+extern fn Capacity WorldId.get_max_capacity(WorldId self) @cname("b3World_GetMaxCapacity");
+
+// Set the user data pointer.
+extern fn void WorldId.set_user_data(WorldId self, void* user_data) @cname("b3World_SetUserData");
+
+// Get the user data pointer.
+extern fn void* WorldId.get_user_data(WorldId self) @cname("b3World_GetUserData");
+
+// Set the friction callback. Passing NULL resets to default.
+extern fn void WorldId.set_friction_callback(WorldId self, FrictionCallback callback) @cname("b3World_SetFrictionCallback");
+
+// Set the restitution callback. Passing NULL resets to default.
+extern fn void WorldId.set_restitution_callback(WorldId self, RestitutionCallback callback) @cname("b3World_SetRestitutionCallback");
+
+// Set the worker count. Must be in the range [1, B3_MAX_WORKERS]
+extern fn void WorldId.set_worker_count(WorldId self, int count) @cname("b3World_SetWorkerCount");
+
+// Get the worker count.
+extern fn int WorldId.get_worker_count(WorldId self) @cname("b3World_GetWorkerCount");
+
+// Dump memory stats to log.
+extern fn void WorldId.dump_memory_stats(WorldId self) @cname("b3World_DumpMemoryStats");
+
+// Dump shape bounds to box3d_bounds.txt
+extern fn void WorldId.dump_shape_bounds(WorldId self, BodyType type) @cname("b3World_DumpShapeBounds");
+
+// This is for internal testing
+extern fn void WorldId.enable_speculative(WorldId self, bool flag) @cname("b3World_EnableSpeculative");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
@@ -387,253 +632,8 @@ module box3d::world @feat(!BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// World id validation. Provides validation for up to 64K allocations.
-extern fn bool is_valid(WorldId id) @cname("b3World_IsValid");
+// Use this to initialize your world definition
+extern fn WorldDef default_def() @cname("b3DefaultWorldDef");
 
-// Simulate a world for one time step. This performs collision detection, integration, and
-// constraint solution. A time step of zero runs the broad-phase and collision, but skips the
-// solver. So you can still get contact and sensor events.
-// @param worldId The world to simulate
-// @param timeStep The amount of time to simulate, this should be a fixed number. Usually 1/60.
-// @param subStepCount The number of sub-steps, increasing the sub-step count can increase
-// accuracy. Usually 4.
-extern fn void step(WorldId world_id, float time_step, int sub_step_count) @cname("b3World_Step");
-
-// The pull model for tasking. Instead of getting task callbacks from b3World_Step you can call
-// this to kick off a step and get an array of tasks to execute.
-extern fn TaskBatch begin_step(WorldId world_id, float time_step, int sub_step_count) @cname("b3World_BeginStep");
-
-// Call this after executing each task batch. The step is done when the batch is empty.
-extern fn TaskBatch continue_step(WorldId world_id) @cname("b3World_ContinueStep");
-
-// Call this to draw shapes and other debug draw data
-extern fn void draw(WorldId world_id, DebugDraw* draw_, ulong mask_bits) @cname("b3World_Draw");
-
-// Get the world's bounds. This is the bounding box that covers the current simulation. May have a
-// small amount of padding.
-extern fn Aabb get_bounds(WorldId world_id) @cname("b3World_GetBounds");
-
-// Get the body events for the current time step. The event data is transient. Do not store a
-// reference to this data.
-extern fn BodyEvents get_body_events(WorldId world_id) @cname("b3World_GetBodyEvents");
-
-// Get sensor events for the current time step. The event data is transient. Do not store a
-// reference to this data.
-extern fn SensorEvents get_sensor_events(WorldId world_id) @cname("b3World_GetSensorEvents");
-
-// Get contact events for this current time step. The event data is transient. Do not store a
-// reference to this data.
-extern fn ContactEvents get_contact_events(WorldId world_id) @cname("b3World_GetContactEvents");
-
-// Get the joint events for the current time step. The event data is transient. Do not store a
-// reference to this data.
-extern fn JointEvents get_joint_events(WorldId world_id) @cname("b3World_GetJointEvents");
-
-// Overlap test for all shapes that *potentially* overlap the provided AABB.
-extern fn TreeStats overlap_aabb(WorldId world_id, Aabb aabb, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapAABB");
-
-// Overlap test for all shapes that overlap the provided shape proxy. The proxy points are relative
-// to the world origin, which lets the query stay precise far from the world origin.
-extern fn TreeStats overlap_shape(WorldId world_id, Pos origin, ShapeProxy* proxy, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapShape");
-
-// Cast a ray into the world to collect shapes in the path of the ray.
-// Your callback function controls whether you get the closest point, any point, or n-points.
-// Ignores back-side collision on meshes and height-fields.
-// @note The callback function may receive shapes in any order
-// @param worldId The world to cast the ray against
-// @param origin The start point of the ray
-// @param translation The translation of the ray from the start point to the end point
-// @param filter Contains bit flags to filter unwanted shapes from the results
-// @param fcn A user implemented callback function
-// @param context A user context that is passed along to the callback function
-// @return traversal performance counters
-extern fn TreeStats cast_ray(WorldId world_id, Pos origin, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastRay");
-
-// Cast a ray into the world to collect the closest hit. This is a convenience function. Ignores
-// initial overlap. This is less general than b3World_CastRay() and does not allow for custom
-// filtering. Ignores back-side collision on meshes and height-fields.
-extern fn RayResult cast_ray_closest(WorldId world_id, Pos origin, Vec3 translation, QueryFilter filter) @cname("b3World_CastRayClosest");
-
-// Cast a shape through the world. Similar to a cast ray except that a shape is cast instead of a
-// point. The proxy points are relative to the origin and the hit points come back as world
-// positions, so the cast stays precise far from the world origin. Ignores back-side collision on
-// meshes and height-fields.
-// @see b3World_CastRay
-extern fn TreeStats cast_shape(WorldId world_id, Pos origin, ShapeProxy* proxy, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastShape");
-
-// Overlap test for all shapes that *potentially* overlap the provided AABB. This only considers static bodies,
-// so it may be invoked concurrently with b3World_Step. This is not thread-safe with creation and destruction
-// operations. This is a workaround for The Legend of California and may be removed later if the workaround is no
-// longer needed. This is not part of a strategy to make concurrent queries thread-safe.
-extern fn TreeStats overlap_aabb_static(WorldId world_id, Aabb aabb, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapAABB_Static");
-
-// Similar for shape overlap.
-extern fn TreeStats overlap_shape_static(WorldId world_id, Pos origin, ShapeProxy* proxy, QueryFilter filter, OverlapResultFcn fcn, void* context) @cname("b3World_OverlapShape_Static");
-
-// Similar for cast ray.
-extern fn TreeStats cast_ray_static(WorldId world_id, Pos origin, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastRay_Static");
-
-// Similar for cast shape.
-extern fn TreeStats cast_shape_static(WorldId world_id, Pos origin, ShapeProxy* proxy, Vec3 translation, QueryFilter filter, CastResultFcn fcn, void* context) @cname("b3World_CastShape_Static");
-
-// Cast a capsule mover through the world. This is a special shape cast that handles sliding along
-// other shapes while reducing clipping. This is not a good source of information about what the
-// mover is touching. Instead use the planes returned by b3World_CollideMover. Ignores back-side
-// collision on meshes and height-fields.
-// @param worldId World to cast the mover against
-// @param origin World position the mover capsule is relative to
-// @param mover Capsule mover, relative to the origin
-// @param translation Desired mover translation
-// @param filter Contains bit flags to filter unwanted shapes from the results
-// @param fcn Optional callback for custom shape filtering
-// @param context A user context that is passed along to the callback function
-// @return the translation fraction
-extern fn float cast_mover(WorldId world_id, Pos origin, Capsule* mover, Vec3 translation, QueryFilter filter, MoverFilterFcn fcn, void* context) @cname("b3World_CastMover");
-
-// Collide a capsule mover with the world, gathering collision planes that can be fed to
-// b3SolvePlanes. Useful for kinematic character movement. The mover and the returned planes are
-// relative to the origin. Ignores back-side collision on meshes and height-fields.
-extern fn void collide_mover(WorldId world_id, Pos origin, Capsule* mover, QueryFilter filter, PlaneResultFcn fcn, void* context) @cname("b3World_CollideMover");
-
-// Enable/disable sleep. If your application does not need sleeping, you can gain some performance
-// by disabling sleep completely at the world level.
-// @see b3WorldDef
-extern fn void enable_sleeping(WorldId world_id, bool flag) @cname("b3World_EnableSleeping");
-
-// Is body sleeping enabled?
-extern fn bool is_sleeping_enabled(WorldId world_id) @cname("b3World_IsSleepingEnabled");
-
-// Enable/disable continuous collision between dynamic and static bodies. Generally you should keep
-// continuous collision enabled to prevent fast moving objects from going through static objects.
-// The performance gain from disabling continuous collision is minor.
-// @see b3WorldDef
-extern fn void enable_continuous(WorldId world_id, bool flag) @cname("b3World_EnableContinuous");
-
-// Is continuous collision enabled?
-extern fn bool is_continuous_enabled(WorldId world_id) @cname("b3World_IsContinuousEnabled");
-
-// Adjust the restitution threshold. It is recommended not to make this value very small
-// because it will prevent bodies from sleeping. Usually in meters per second.
-// @see b3WorldDef
-extern fn void set_restitution_threshold(WorldId world_id, float value) @cname("b3World_SetRestitutionThreshold");
-
-// Get the restitution speed threshold. Usually in meters per second.
-extern fn float get_restitution_threshold(WorldId world_id) @cname("b3World_GetRestitutionThreshold");
-
-// Set the number of iterations used by the restitution solver.
-// @see B3_MAX_RESTITUTION_ITERATIONS
-extern fn void set_restitution_iterations(WorldId world_id, int iterations) @cname("b3World_SetRestitutionIterations");
-
-// Get the number of iterations used by the restitution solver.
-extern fn int get_restitution_iterations(WorldId world_id) @cname("b3World_GetRestitutionIterations");
-
-// Enable restitution propagation.
-extern fn void enable_restitution_propagation(WorldId world_id, bool flag) @cname("b3World_EnableRestitutionPropagation");
-
-// Is restitution propagation enabled?
-extern fn bool is_restitution_propagation_enabled(WorldId world_id) @cname("b3World_IsRestitutionPropagationEnabled");
-
-// Adjust the hit event threshold. This controls the collision speed needed to generate a
-// b3ContactHitEvent. Usually in meters per second.
-// @see b3WorldDef::hitEventThreshold
-extern fn void set_hit_event_threshold(WorldId world_id, float value) @cname("b3World_SetHitEventThreshold");
-
-// Get the hit event speed threshold. Usually in meters per second.
-extern fn float get_hit_event_threshold(WorldId world_id) @cname("b3World_GetHitEventThreshold");
-
-// Register the custom filter callback. This is optional.
-extern fn void set_custom_filter_callback(WorldId world_id, CustomFilterFcn fcn, void* context) @cname("b3World_SetCustomFilterCallback");
-
-// Register the pre-solve callback. This is optional.
-extern fn void set_pre_solve_callback(WorldId world_id, PreSolveFcn fcn, void* context) @cname("b3World_SetPreSolveCallback");
-
-// Set the gravity vector for the entire world. Box3D has no concept of an up direction and this
-// is left as a decision for the application. Usually in m/s^2.
-// @see b3WorldDef
-extern fn void set_gravity(WorldId world_id, Vec3 gravity) @cname("b3World_SetGravity");
-
-// Get the gravity vector
-extern fn Vec3 get_gravity(WorldId world_id) @cname("b3World_GetGravity");
-
-// Apply a radial explosion
-// @param worldId The world id
-// @param explosionDef The explosion definition
-extern fn void explode(WorldId world_id, ExplosionDef* explosion_def) @cname("b3World_Explode");
-
-// Adjust contact tuning parameters
-// @param worldId The world id
-// @param hertz The contact stiffness (cycles per second)
-// @param dampingRatio The contact bounciness with 1 being critical damping (non-dimensional)
-// @param contactSpeed The maximum contact constraint push out speed (meters per second)
-// @note Advanced feature
-extern fn void set_contact_tuning(WorldId world_id, float hertz, float damping_ratio, float contact_speed) @cname("b3World_SetContactTuning");
-
-// Set the contact point recycling distance. Setting this to zero disables contact point recycling.
-// Usually in meters.
-extern fn void set_contact_recycle_distance(WorldId world_id, float recycle_distance) @cname("b3World_SetContactRecycleDistance");
-
-// Get the contact point recycling distance. Usually in meters.
-extern fn float get_contact_recycle_distance(WorldId world_id) @cname("b3World_GetContactRecycleDistance");
-
-// Set the maximum linear speed. Usually in m/s.
-extern fn void set_maximum_linear_speed(WorldId world_id, float maximum_linear_speed) @cname("b3World_SetMaximumLinearSpeed");
-
-// Get the maximum linear speed. Usually in m/s.
-extern fn float get_maximum_linear_speed(WorldId world_id) @cname("b3World_GetMaximumLinearSpeed");
-
-// Set the tolerance for gyroscopic torque. [0, 1]
-// @note modifying this only affects new bodies or bodies that get their mass updated.
-extern fn void set_isotropic_inertia_tolerance(WorldId world_id, float tolerance) @cname("b3World_SetIsotropicInertiaTolerance");
-
-// Get the tolerance for gyroscopic torque. [0, 1]
-extern fn float get_isotropic_inertia_tolerance(WorldId world_id) @cname("b3World_GetIsotropicInertiaTolerance");
-
-// Enable/disable constraint warm starting. Advanced feature for testing. Disabling
-// warm starting greatly reduces stability and provides no performance gain.
-extern fn void enable_warm_starting(WorldId world_id, bool flag) @cname("b3World_EnableWarmStarting");
-
-// Is constraint warm starting enabled?
-extern fn bool is_warm_starting_enabled(WorldId world_id) @cname("b3World_IsWarmStartingEnabled");
-
-// Enable the SSE2 fallback even when AVX2 is present. This is for testing.
-// Normally you should use the CMake build settings to disable AVX2.
-extern fn void enable_sse2_fallback(WorldId world_id, bool flag) @cname("b3World_EnableSSE2Fallback");
-
-// Get the number of awake bodies
-extern fn int get_awake_body_count(WorldId world_id) @cname("b3World_GetAwakeBodyCount");
-
-// Get the current world performance profile
-extern fn Profile get_profile(WorldId world_id) @cname("b3World_GetProfile");
-
-// Get world counters and sizes
-extern fn Counters get_counters(WorldId world_id) @cname("b3World_GetCounters");
-
-// Get max capacity. This can be used with b3WorldDef to avoid run-time allocations and copies
-extern fn Capacity get_max_capacity(WorldId world_id) @cname("b3World_GetMaxCapacity");
-
-// Set the user data pointer.
-extern fn void set_user_data(WorldId world_id, void* user_data) @cname("b3World_SetUserData");
-
-// Get the user data pointer.
-extern fn void* get_user_data(WorldId world_id) @cname("b3World_GetUserData");
-
-// Set the friction callback. Passing NULL resets to default.
-extern fn void set_friction_callback(WorldId world_id, FrictionCallback callback) @cname("b3World_SetFrictionCallback");
-
-// Set the restitution callback. Passing NULL resets to default.
-extern fn void set_restitution_callback(WorldId world_id, RestitutionCallback callback) @cname("b3World_SetRestitutionCallback");
-
-// Set the worker count. Must be in the range [1, B3_MAX_WORKERS]
-extern fn void set_worker_count(WorldId world_id, int count) @cname("b3World_SetWorkerCount");
-
-// Get the worker count.
-extern fn int get_worker_count(WorldId world_id) @cname("b3World_GetWorkerCount");
-
-// Dump memory stats to log.
-extern fn void dump_memory_stats(WorldId world_id) @cname("b3World_DumpMemoryStats");
-
-// Dump shape bounds to box3d_bounds.txt
-extern fn void dump_shape_bounds(WorldId world_id, BodyType type) @cname("b3World_DumpShapeBounds");
-
-// This is for internal testing
-extern fn void enable_speculative(WorldId world_id, bool flag) @cname("b3World_EnableSpeculative");
+// b3CreateWorld; wrapped by create, which returns an Optional.
+extern fn WorldId c_create(WorldDef* def) @cname("b3CreateWorld") @private;

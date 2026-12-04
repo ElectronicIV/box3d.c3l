@@ -16,12 +16,12 @@ inline math and helper functions translated to C3. Single and double precision.
   `$assert`, so a header change that breaks layout fails at compile time.
 - Layout:
 
-  | Path                                | Contents                                                        |
-  | ----------------------------------- | --------------------------------------------------------------- |
-  | `src/<precision>/<group>.c3i`       | Types, constants and extern functions of one group              |
-  | `src/<precision>/<group>_inline.c3` | Its inline functions (an interface file may not contain bodies) |
-  | `scripts/gen-binding.py`            | Generator for everything under `src/<precision>/`               |
-  | `scripts/build-box3d.*`             | Build Box3D into `linked-libs/<platform>/`                      |
+  | Path                          | Contents                                                                                                                  |
+  | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | `src/<precision>/<group>.c3i` | Types, constants and extern functions of one group                                                                        |
+  | `src/<precision>/<group>.c3`  | Its function bodies: translated inline functions, Optional wrappers, operators (an interface file may not contain bodies) |
+  | `scripts/gen-binding.py`      | Generator for everything under `src/<precision>/`                                                                         |
+  | `scripts/build-box3d.*`       | Build Box3D into `linked-libs/<platform>/`                                                                                |
 
   `<precision>` is `single` or `double`; see [Double precision](#double-precision). `<group>` is the
   Doxygen group Box3D documents the declaration under (`world`, `body`, `shape`, `hull`,
@@ -29,55 +29,79 @@ inline math and helper functions translated to C3. Single and double precision.
 
 ## Naming
 
-Module `box3d`, with a submodule per C function prefix: `b3Body_GetPosition` is
-`box3d::body::get_position`, called as `body::get_position(...)` after `import box3d;`. Functions
-without a prefix stay in `box3d`, as in C: `b3CreateBody` is `box3d::create_body`. `@cname` keeps the
+Everything is in module `box3d` (`import box3d;` also imports its submodules). `@cname` keeps the
 exact C symbol.
 
-| Kind                   | C                                              | C3                                            |
-| ---------------------- | ---------------------------------------------- | --------------------------------------------- |
-| Prefixed function      | `b3World_Step`, `b3Body_GetPosition`           | `world::step`, `body::get_position`           |
-| Prefixed inline        | `b3AABB_Contains`, `b3DynamicTree_GetAABB`     | `aabb::contains`, `dynamic_tree::get_aabb`    |
-| Free function          | `b3CreateWorld`, `b3MakeBoxHull`               | `box3d::create_world`, `box3d::make_box_hull` |
-| Type                   | `b3WorldDef`, `b3Vec3`                         | `WorldDef`, `Vec3`                            |
-| All-caps type          | `b3AABB`                                       | `Aabb`                                        |
-| Enum member            | `b3_dynamicBody`, `b3_bodyTypeCount`           | `BodyType.DYNAMIC`, `BodyType.COUNT`          |
-| Enum with values       | `b3_colorRed`                                  | `HexColor.RED` (`constdef`)                   |
-| Constant               | `B3_MAX_WORKERS`                               | `MAX_WORKERS`                                 |
-| Length-unit constant   | `B3_LINEAR_SLOP`                               | `linear_slop()`                               |
-| Static constant        | `b3Vec3_zero`, `b3_nullBodyId`                 | `VEC3_ZERO`, `NULL_BODY_ID`                   |
-| Function pointer field | `b3DebugDraw.DrawSegmentFcn`                   | `DrawSegmentFcn draw_segment_fcn`             |
-| Id macro               | `B3_IS_NULL`, `B3_IS_NON_NULL`, `B3_ID_EQUALS` | `is_null`, `is_non_null`, `id_equals`         |
-| Opaque type            | `b3Recording`, `b3RecPlayer`                   | `typedef X = void`, used through pointers     |
+| C                                                      | C3                                                  |
+| ------------------------------------------------------ | --------------------------------------------------- |
+| `b3World_Step(world, dt, 4)`                           | `world.step(dt, 4)`                                 |
+| `b3Body_GetPosition(body)`                             | `body.get_position()`                               |
+| `b3Shape_GetAABB(shape)`, `b3AABB_Area(aabb)`          | `shape.get_aabb().area()`                           |
+| `b3DestroyBody(body)`, `b3DestroyWorld(world)`         | `body.destroy()`, `world.destroy()`                 |
+| `b3CloneHull(hull)`, `b3GetHullVertices(hull)`         | `hull.clone()`, `hull.get_vertices()`               |
+| `b3CreateWorld(&def)`, `b3DefaultWorldDef()`           | `world::create(&def)`, `world::default_def()`       |
+| `b3CreateBody(world, &def)`                            | `body::create(world, &def)`                         |
+| `b3CreateHullShape(body, &def, hull)`                  | `shape::create_hull(body, &def, hull)`              |
+| `b3CreateCylinder(...)`, `b3CreateHull(...)`           | `hull::create_cylinder(...)`, `hull::create(...)`   |
+| `b3CreateRevoluteJoint(world, &def)`                   | `joint::revolute::create(world, &def)`              |
+| `b3RevoluteJoint_SetSpringHertz(joint, hz)`            | `joint.set_spring_hertz(hz)` on a `RevoluteJointId` |
+| `b3MakeBoxHull(...)`, `b3Cross(a, b)`                  | `box3d::make_box_hull(...)`, `box3d::cross(a, b)`   |
+| `b3Add(a, b)`, `b3MulSV(s, v)`, `b3RotateVector(q, v)` | also `a + b`, `s * v`, `q * v`                      |
 
-- Functions are `snake_case` with the `b3` prefix stripped; `Type_Method` becomes `type::method`.
-- Types drop the prefix. All-caps names are capitalized because C3 requires it. Struct fields and
-  parameters are `snake_case`.
-- Enum members drop the words they all share, and a trailing count member becomes `COUNT`. Enums
-  with explicit values (flags, colors) are `constdef`.
-- Constants drop `B3_`. The ones that depend on the length unit are macros.
-- Callbacks are `fn` aliases. Function pointer fields get a named alias.
+- **Methods.** A function is a method of an object's handle when its first parameter is that
+  handle and its name names the object: every `b3Body_*` on `BodyId`, `b3DestroyBody`, `b3CloneHull`
+  on `HullData*`. The objects: world, body, shape, joint, contact, hull, mesh, height field, compound,
+  dynamic tree, recording, recording player, AABB.
+- **Object modules.** Functions that create an object or return its handle, and its default
+  definition, go in the object's module with the object's name dropped: `body::create`,
+  `body::default_def`, `shape::create_sphere`, `hull::create_rock`, `recording::load_from_file`.
+- **Joints.** Each joint kind has its own id type, `RevoluteJointId`, `WeldJointId`, ...
+  (`typedef RevoluteJointId = inline JointId`), returned by `joint::<kind>::create`. It has its kind's
+  methods and inherits every `JointId` method, and converts to `JointId` implicitly, so
+  `door.set_motor_speed(1)` and `door.get_body_a()` both work while calling a weld method on a
+  revolute joint does not compile. A `JointId` obtained generically converts back only with an
+  explicit cast after checking `get_type()`: `(RevoluteJointId)joint`.
+- **Operators** on `Vec3`, `Quat`, `Matrix3`, `Transform` (and `Pos`, `WorldTransform` in double
+  precision): `+ - *` and unary `-`, forwarding to the Box3D math functions.
+- Everything else stays in `box3d` with the `b3` prefix stripped and `snake_case`: math, collision
+  queries, `box3d::set_log_fcn`.
+
+| Kind                   | C                                              | C3                                        |
+| ---------------------- | ---------------------------------------------- | ----------------------------------------- |
+| Type                   | `b3WorldDef`, `b3Vec3`                         | `WorldDef`, `Vec3`                        |
+| All-caps type          | `b3AABB`                                       | `Aabb`                                    |
+| Enum member            | `b3_dynamicBody`, `b3_bodyTypeCount`           | `BodyType.DYNAMIC`, `BodyType.COUNT`      |
+| Enum with values       | `b3_colorRed`                                  | `HexColor.RED` (`constdef`)               |
+| Constant               | `B3_MAX_WORKERS`                               | `MAX_WORKERS`                             |
+| Length-unit constant   | `B3_LINEAR_SLOP`                               | `linear_slop()`                           |
+| Static constant        | `b3Vec3_zero`, `b3_nullBodyId`                 | `VEC3_ZERO`, `NULL_BODY_ID`               |
+| Function pointer field | `b3DebugDraw.DrawSegmentFcn`                   | `DrawSegmentFcn draw_segment_fcn`         |
+| Id macro               | `B3_IS_NULL`, `B3_IS_NON_NULL`, `B3_ID_EQUALS` | `is_null`, `is_non_null`, `id_equals`     |
+| Opaque type            | `b3Recording`, `b3RecPlayer`                   | `typedef X = void`, used through pointers |
+
+Struct fields and parameters are `snake_case`. Enum members drop the words they all share, and a
+trailing count member becomes `COUNT`; enums with explicit values (flags, colors) are `constdef`.
 
 ## Error handling
 
 The Box3D functions that report failure through their return value return a C3 Optional instead:
 
-| Fault                    | Returned by                                                                                    | When                                                     |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `box3d::INVALID_INPUT`   | every `create_*` returning an id: `create_world`, `create_body`, shapes, joints                | invalid def, locked world (in a callback), limit reached |
-| `box3d::GEOMETRY_FAILED` | `create_hull`, `create_mesh`, `create_compound`, `clone_hull`, the procedural hulls and meshes | degenerate or too complex input                          |
-| `box3d::IO_ERROR`        | `load_height_field`, `load_recording_from_file`, `save_recording_to_file`                      | missing file, unwritable path, wrong content             |
-| `box3d::INVALID_DATA`    | `validate_compound`, `create_player`                                                           | serialized bytes fail validation                         |
+| Fault                    | Returned by                                                                                                       | When                                                     |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `box3d::INVALID_INPUT`   | every `create` returning a handle id: `world::create`, `body::create`, `shape::create_*`, `joint::<kind>::create` | invalid def, locked world (in a callback), limit reached |
+| `box3d::GEOMETRY_FAILED` | `hull::create*`, `mesh::create*`, `compound::create`, `hull.clone()`, `hull.clone_and_transform()`                | degenerate or too complex input                          |
+| `box3d::IO_ERROR`        | `height_field::load`, `recording::load_from_file`, `recording.save_to_file()`                                     | missing file, unwritable path, wrong content             |
+| `box3d::INVALID_DATA`    | `compound::validate`, `rec_player::create`                                                                        | serialized bytes fail validation                         |
 
 ```c3
 // Adds a rock made from a point cloud. The shape references the hull: keep it alive.
 fn HullData*? add_rock(WorldId world, Vec3[] points)
 {
-	BodyDef body_def = box3d::default_body_def();
-	BodyId body = box3d::create_body(world, &body_def)!;      // ! passes the fault up
-	HullData* hull = box3d::create_hull(points.ptr, points.len, 32)!;
-	ShapeDef shape_def = box3d::default_shape_def();
-	box3d::create_hull_shape(body, &shape_def, hull)!;
+	BodyDef body_def = body::default_def();
+	BodyId rock = body::create(world, &body_def)!;      // ! passes the fault up
+	HullData* hull = hull::create(points.ptr, points.len, 32)!;
+	ShapeDef shape_def = shape::default_def();
+	shape::create_hull(rock, &shape_def, hull)!;
 	return hull;
 }
 
@@ -85,9 +109,10 @@ if (catch err = add_rock(world, points)) io::printfn("no rock: %s", err); // box
 ```
 
 Box3D gives no detail beyond failure, so there is one fault per kind of failure; for invalid input
-it logs the reason through `box3d::set_log_fcn`. The raw C functions are kept as `c_<name>`, private
-to the module. Everything else keeps its C signature: a stale or destroyed id is a programmer error
-that Box3D only asserts on in debug builds.
+it logs the reason through `box3d::set_log_fcn`. Each wrapper sits next to the rest of its object's
+API; the raw C function behind it is kept as `c_<name>`, private to the module. Everything else keeps
+its C signature: a stale or destroyed id is a programmer error that Box3D only asserts on in debug
+builds.
 
 ## Use (git submodule)
 
@@ -125,29 +150,29 @@ import std::io;
 import box3d;
 
 fn void main() {
-	  WorldDef world_def = box3d::default_world_def();
+	  WorldDef world_def = world::default_def();
 	  world_def.gravity  = { 0.0f, -10.0f, 0.0f };
-	  WorldId  world     = box3d::create_world(&world_def)!!;
-		defer box3d::destroy_world(world);
+	  WorldId  world     = world::create(&world_def)!!;
+		defer world.destroy();
 
-	  ShapeDef shape_def = box3d::default_shape_def();
+	  ShapeDef shape_def = shape::default_def();
 
-	  BodyDef ground_def = box3d::default_body_def();
-	  BodyId  ground     = box3d::create_body(world, &ground_def)!!;
+	  BodyDef ground_def = body::default_def();
+	  BodyId  ground     = body::create(world, &ground_def)!!;
 	  BoxHull ground_box = box3d::make_box_hull(20.0f, 1.0f, 20.0f);
-	  box3d::create_hull_shape(ground, &shape_def, &ground_box.base)!!;
+	  shape::create_hull(ground, &shape_def, &ground_box.base)!!;
 
-	  BodyDef body_def  = box3d::default_body_def();
+	  BodyDef body_def  = body::default_def();
 	  body_def.type     = DYNAMIC;
 	  body_def.position = { 0.0f, 4.0f, 0.0f };
-	  BodyId  body      = box3d::create_body(world, &body_def)!!;
+	  BodyId  body      = body::create(world, &body_def)!!;
 	  BoxHull cube      = box3d::make_cube_hull(0.5f);
-	  box3d::create_hull_shape(body, &shape_def, &cube.base)!!;
+	  shape::create_hull(body, &shape_def, &cube.base)!!;
 
 	  for (int i = 0; i < 120; i++) {
-        world::step(world, 1.0f / 60.0f, 4);
+        world.step(1.0f / 60.0f, 4);
 	  }
-	  io::printfn("y = %.3f", body::get_position(body).y); // 1.500, resting on the ground
+	  io::printfn("y = %.3f", body.get_position().y); // 1.500, resting on the ground
 }
 ```
 

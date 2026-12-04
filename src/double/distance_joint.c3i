@@ -51,90 +51,97 @@ struct DistanceJointDef
 	float motor_speed;
 }
 
-// ---- Functions
+// ---- Joint id type
 
-// Use this to initialize your joint definition
-extern fn DistanceJointDef default_distance_joint_def() @cname("b3DefaultDistanceJointDef");
 
-// Raw b3CreateDistanceJoint; box3d::create_distance_joint wraps it in an Optional.
-extern fn JointId c_create_distance_joint(WorldId world_id, DistanceJointDef* def) @cname("b3CreateDistanceJoint") @private;
-
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
-
-$assert DistanceJointDef::size == 160 && DistanceJointDef::alignment == 8;
-
-module box3d::distance_joint @feat(BOX3D_DOUBLE_PRECISION);
+// The id of a distance joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef DistanceJointId = inline JointId;
 
 // ---- Functions
 
 // Set the rest length of a distance joint
 // @param jointId The id for a distance joint
 // @param length The new distance joint length
-extern fn void set_length(JointId joint_id, float length) @cname("b3DistanceJoint_SetLength");
+extern fn void DistanceJointId.set_length(DistanceJointId self, float length_) @cname("b3DistanceJoint_SetLength");
 
 // Get the rest length of a distance joint
-extern fn float get_length(JointId joint_id) @cname("b3DistanceJoint_GetLength");
+extern fn float DistanceJointId.get_length(DistanceJointId self) @cname("b3DistanceJoint_GetLength");
 
 // Enable/disable the distance joint spring. When disabled the distance joint is rigid.
-extern fn void enable_spring(JointId joint_id, bool enable_spring_) @cname("b3DistanceJoint_EnableSpring");
+extern fn void DistanceJointId.enable_spring(DistanceJointId self, bool enable_spring) @cname("b3DistanceJoint_EnableSpring");
 
 // Is the distance joint spring enabled?
-extern fn bool is_spring_enabled(JointId joint_id) @cname("b3DistanceJoint_IsSpringEnabled");
+extern fn bool DistanceJointId.is_spring_enabled(DistanceJointId self) @cname("b3DistanceJoint_IsSpringEnabled");
 
 // Set the force range for the spring.
-extern fn void set_spring_force_range(JointId joint_id, float lower_force, float upper_force) @cname("b3DistanceJoint_SetSpringForceRange");
+extern fn void DistanceJointId.set_spring_force_range(DistanceJointId self, float lower_force, float upper_force) @cname("b3DistanceJoint_SetSpringForceRange");
 
 // Get the force range for the spring.
-extern fn void get_spring_force_range(JointId joint_id, float* lower_force, float* upper_force) @cname("b3DistanceJoint_GetSpringForceRange");
+extern fn void DistanceJointId.get_spring_force_range(DistanceJointId self, float* lower_force, float* upper_force) @cname("b3DistanceJoint_GetSpringForceRange");
 
 // Set the spring stiffness in Hertz
-extern fn void set_spring_hertz(JointId joint_id, float hertz) @cname("b3DistanceJoint_SetSpringHertz");
+extern fn void DistanceJointId.set_spring_hertz(DistanceJointId self, float hertz) @cname("b3DistanceJoint_SetSpringHertz");
 
 // Set the spring damping ratio, non-dimensional
-extern fn void set_spring_damping_ratio(JointId joint_id, float damping_ratio) @cname("b3DistanceJoint_SetSpringDampingRatio");
+extern fn void DistanceJointId.set_spring_damping_ratio(DistanceJointId self, float damping_ratio) @cname("b3DistanceJoint_SetSpringDampingRatio");
 
 // Get the spring Hertz
-extern fn float get_spring_hertz(JointId joint_id) @cname("b3DistanceJoint_GetSpringHertz");
+extern fn float DistanceJointId.get_spring_hertz(DistanceJointId self) @cname("b3DistanceJoint_GetSpringHertz");
 
 // Get the spring damping ratio
-extern fn float get_spring_damping_ratio(JointId joint_id) @cname("b3DistanceJoint_GetSpringDampingRatio");
+extern fn float DistanceJointId.get_spring_damping_ratio(DistanceJointId self) @cname("b3DistanceJoint_GetSpringDampingRatio");
 
 // Enable joint limit. The limit only works if the joint spring is enabled. Otherwise the joint is
 // rigid and the limit has no effect.
-extern fn void enable_limit(JointId joint_id, bool enable_limit_) @cname("b3DistanceJoint_EnableLimit");
+extern fn void DistanceJointId.enable_limit(DistanceJointId self, bool enable_limit) @cname("b3DistanceJoint_EnableLimit");
 
 // Is the distance joint limit enabled?
-extern fn bool is_limit_enabled(JointId joint_id) @cname("b3DistanceJoint_IsLimitEnabled");
+extern fn bool DistanceJointId.is_limit_enabled(DistanceJointId self) @cname("b3DistanceJoint_IsLimitEnabled");
 
 // Set the minimum and maximum length parameters of a distance joint
-extern fn void set_length_range(JointId joint_id, float min_length, float max_length) @cname("b3DistanceJoint_SetLengthRange");
+extern fn void DistanceJointId.set_length_range(DistanceJointId self, float min_length, float max_length) @cname("b3DistanceJoint_SetLengthRange");
 
 // Get the distance joint minimum length
-extern fn float get_min_length(JointId joint_id) @cname("b3DistanceJoint_GetMinLength");
+extern fn float DistanceJointId.get_min_length(DistanceJointId self) @cname("b3DistanceJoint_GetMinLength");
 
 // Get the distance joint maximum length
-extern fn float get_max_length(JointId joint_id) @cname("b3DistanceJoint_GetMaxLength");
+extern fn float DistanceJointId.get_max_length(DistanceJointId self) @cname("b3DistanceJoint_GetMaxLength");
 
 // Get the current length of a distance joint
-extern fn float get_current_length(JointId joint_id) @cname("b3DistanceJoint_GetCurrentLength");
+extern fn float DistanceJointId.get_current_length(DistanceJointId self) @cname("b3DistanceJoint_GetCurrentLength");
 
 // Enable/disable the distance joint motor
-extern fn void enable_motor(JointId joint_id, bool enable_motor_) @cname("b3DistanceJoint_EnableMotor");
+extern fn void DistanceJointId.enable_motor(DistanceJointId self, bool enable_motor) @cname("b3DistanceJoint_EnableMotor");
 
 // Is the distance joint motor enabled?
-extern fn bool is_motor_enabled(JointId joint_id) @cname("b3DistanceJoint_IsMotorEnabled");
+extern fn bool DistanceJointId.is_motor_enabled(DistanceJointId self) @cname("b3DistanceJoint_IsMotorEnabled");
 
 // Set the distance joint motor speed, usually in meters per second
-extern fn void set_motor_speed(JointId joint_id, float motor_speed) @cname("b3DistanceJoint_SetMotorSpeed");
+extern fn void DistanceJointId.set_motor_speed(DistanceJointId self, float motor_speed) @cname("b3DistanceJoint_SetMotorSpeed");
 
 // Get the distance joint motor speed, usually in meters per second
-extern fn float get_motor_speed(JointId joint_id) @cname("b3DistanceJoint_GetMotorSpeed");
+extern fn float DistanceJointId.get_motor_speed(DistanceJointId self) @cname("b3DistanceJoint_GetMotorSpeed");
 
 // Set the distance joint maximum motor force, usually in newtons
-extern fn void set_max_motor_force(JointId joint_id, float force) @cname("b3DistanceJoint_SetMaxMotorForce");
+extern fn void DistanceJointId.set_max_motor_force(DistanceJointId self, float force) @cname("b3DistanceJoint_SetMaxMotorForce");
 
 // Get the distance joint maximum motor force, usually in newtons
-extern fn float get_max_motor_force(JointId joint_id) @cname("b3DistanceJoint_GetMaxMotorForce");
+extern fn float DistanceJointId.get_max_motor_force(DistanceJointId self) @cname("b3DistanceJoint_GetMaxMotorForce");
 
 // Get the distance joint current motor force, usually in newtons
-extern fn float get_motor_force(JointId joint_id) @cname("b3DistanceJoint_GetMotorForce");
+extern fn float DistanceJointId.get_motor_force(DistanceJointId self) @cname("b3DistanceJoint_GetMotorForce");
+
+// ---- Layout checks: sizes and alignments measured from the C headers on this host
+
+$assert DistanceJointDef::size == 160 && DistanceJointDef::alignment == 8;
+
+module box3d::joint::distance @feat(BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
+// Use this to initialize your joint definition
+extern fn DistanceJointDef default_def() @cname("b3DefaultDistanceJointDef");
+
+// b3CreateDistanceJoint; wrapped by create, which returns an Optional.
+extern fn DistanceJointId c_create(WorldId world_id, DistanceJointDef* def) @cname("b3CreateDistanceJoint") @private;

@@ -176,35 +176,204 @@ extern fn Filter default_filter() @cname("b3DefaultFilter");
 // Use this to initialize your surface material
 extern fn SurfaceMaterial default_surface_material() @cname("b3DefaultSurfaceMaterial");
 
-// Use this to initialize your shape definition
-extern fn ShapeDef default_shape_def() @cname("b3DefaultShapeDef");
-
-// Raw b3CreateSphereShape; box3d::create_sphere_shape wraps it in an Optional.
-extern fn ShapeId c_create_sphere_shape(BodyId body_id, ShapeDef* def, Sphere* sphere) @cname("b3CreateSphereShape") @private;
-
-// Raw b3CreateCapsuleShape; box3d::create_capsule_shape wraps it in an Optional.
-extern fn ShapeId c_create_capsule_shape(BodyId body_id, ShapeDef* def, Capsule* capsule) @cname("b3CreateCapsuleShape") @private;
-
-// Raw b3CreateHullShape; box3d::create_hull_shape wraps it in an Optional.
-extern fn ShapeId c_create_hull_shape(BodyId body_id, ShapeDef* def, HullData* hull) @cname("b3CreateHullShape") @private;
-
-// Raw b3CreateTransformedHullShape; box3d::create_transformed_hull_shape wraps it in an Optional.
-extern fn ShapeId c_create_transformed_hull_shape(BodyId body_id, ShapeDef* def, HullData* hull, Transform transform, Vec3 scale) @cname("b3CreateTransformedHullShape") @private;
-
-// Raw b3CreateMeshShape; box3d::create_mesh_shape wraps it in an Optional.
-extern fn ShapeId c_create_mesh_shape(BodyId body_id, ShapeDef* def, MeshData* mesh, Vec3 scale) @cname("b3CreateMeshShape") @private;
-
-// Raw b3CreateHeightFieldShape; box3d::create_height_field_shape wraps it in an Optional.
-extern fn ShapeId c_create_height_field_shape(BodyId body_id, ShapeDef* def, HeightFieldData* height_field) @cname("b3CreateHeightFieldShape") @private;
-
-// Raw b3CreateBakedCompoundShape; box3d::create_baked_compound_shape wraps it in an Optional.
-extern fn ShapeId c_create_baked_compound_shape(BodyId body_id, ShapeDef* def, CompoundData* compound) @cname("b3CreateBakedCompoundShape") @private;
-
 // Destroy a shape. You may defer the body mass update which can improve performance if several
 // shapes on a
 // body are destroyed at once.
 // @see b3Body_ApplyMassFromShapes
-extern fn void destroy_shape(ShapeId shape_id, bool update_body_mass) @cname("b3DestroyShape");
+extern fn void ShapeId.destroy(ShapeId self, bool update_body_mass) @cname("b3DestroyShape");
+
+// Shape identifier validation. Provides validation for up to 64K allocations.
+extern fn bool ShapeId.is_valid(ShapeId self) @cname("b3Shape_IsValid");
+
+// Get the type of a shape
+extern fn ShapeType ShapeId.get_type(ShapeId self) @cname("b3Shape_GetType");
+
+// Get the id of the body that a shape is attached to
+extern fn BodyId ShapeId.get_body(ShapeId self) @cname("b3Shape_GetBody");
+
+// Get the world that owns this shape
+extern fn WorldId ShapeId.get_world(ShapeId self) @cname("b3Shape_GetWorld");
+
+// Returns true if the shape is a sensor
+extern fn bool ShapeId.is_sensor(ShapeId self) @cname("b3Shape_IsSensor");
+
+// Set the shape name.
+extern fn void ShapeId.set_name(ShapeId self, ZString name) @cname("b3Shape_SetName");
+
+// Get the shape name. Returns an empty string if the name isn't set.
+extern fn ZString ShapeId.get_name(ShapeId self) @cname("b3Shape_GetName");
+
+// Set the user data for a shape
+extern fn void ShapeId.set_user_data(ShapeId self, void* user_data) @cname("b3Shape_SetUserData");
+
+// Get the user data for a shape. This is useful when you get a shape id
+// from an event or query.
+extern fn void* ShapeId.get_user_data(ShapeId self) @cname("b3Shape_GetUserData");
+
+// Set the mass density of a shape, usually in kg/m^3.
+// This will optionally update the mass properties on the parent body.
+// @see b3ShapeDef::density, b3Body_ApplyMassFromShapes
+extern fn void ShapeId.set_density(ShapeId self, float density, bool update_body_mass) @cname("b3Shape_SetDensity");
+
+// Get the density of a shape, usually in kg/m^3
+extern fn float ShapeId.get_density(ShapeId self) @cname("b3Shape_GetDensity");
+
+// Set the friction on a shape
+extern fn void ShapeId.set_friction(ShapeId self, float friction) @cname("b3Shape_SetFriction");
+
+// Get the friction of a shape
+extern fn float ShapeId.get_friction(ShapeId self) @cname("b3Shape_GetFriction");
+
+// Set the shape restitution (bounciness)
+extern fn void ShapeId.set_restitution(ShapeId self, float restitution) @cname("b3Shape_SetRestitution");
+
+// Get the shape restitution
+extern fn float ShapeId.get_restitution(ShapeId self) @cname("b3Shape_GetRestitution");
+
+// Set the shape base surface material. Does not change per triangle materials.
+extern fn void ShapeId.set_surface_material(ShapeId self, SurfaceMaterial surface_material) @cname("b3Shape_SetSurfaceMaterial");
+
+// Get the base shape surface material.
+extern fn SurfaceMaterial ShapeId.get_surface_material(ShapeId self) @cname("b3Shape_GetSurfaceMaterial");
+
+// Get the number of mesh surface materials.
+extern fn int ShapeId.get_mesh_material_count(ShapeId self) @cname("b3Shape_GetMeshMaterialCount");
+
+// Set a surface material for a mesh shape.
+extern fn void ShapeId.set_mesh_material(ShapeId self, SurfaceMaterial surface_material, int index) @cname("b3Shape_SetMeshMaterial");
+
+// Get a surface material for a mesh shape
+extern fn SurfaceMaterial ShapeId.get_mesh_surface_material(ShapeId self, int index) @cname("b3Shape_GetMeshSurfaceMaterial");
+
+// Get the shape filter
+extern fn Filter ShapeId.get_filter(ShapeId self) @cname("b3Shape_GetFilter");
+
+// Set the current filter. This is almost as expensive as recreating the shape.
+// @see b3ShapeDef::filter
+// @param shapeId the shape
+// @param filter the new filter
+// @param invokeContacts if true then the shape will have all contacts recomputed the next time
+// step (expensive)
+extern fn void ShapeId.set_filter(ShapeId self, Filter filter, bool invoke_contacts) @cname("b3Shape_SetFilter");
+
+// Enable sensor events for this shape. Only applies to kinematic and dynamic bodies. Ignored for
+// sensors.
+// @see b3ShapeDef::isSensor
+extern fn void ShapeId.enable_sensor_events(ShapeId self, bool flag) @cname("b3Shape_EnableSensorEvents");
+
+// Returns true if sensor events are enabled
+extern fn bool ShapeId.are_sensor_events_enabled(ShapeId self) @cname("b3Shape_AreSensorEventsEnabled");
+
+// Enable contact events for this shape. Only applies to kinematic and dynamic bodies. Ignored for
+// sensors.
+// @see b3ShapeDef::enableContactEvents
+extern fn void ShapeId.enable_contact_events(ShapeId self, bool flag) @cname("b3Shape_EnableContactEvents");
+
+// Returns true if contact events are enabled
+extern fn bool ShapeId.are_contact_events_enabled(ShapeId self) @cname("b3Shape_AreContactEventsEnabled");
+
+// Enable pre-solve contact events for this shape. Only applies to dynamic bodies. These are
+// expensive and must be carefully handled due to multithreading. Ignored for sensors.
+// @see b3PreSolveFcn
+extern fn void ShapeId.enable_pre_solve_events(ShapeId self, bool flag) @cname("b3Shape_EnablePreSolveEvents");
+
+// Returns true if pre-solve events are enabled
+extern fn bool ShapeId.are_pre_solve_events_enabled(ShapeId self) @cname("b3Shape_ArePreSolveEventsEnabled");
+
+// Enable contact hit events for this shape. Ignored for sensors.
+// @see b3WorldDef.hitEventThreshold
+extern fn void ShapeId.enable_hit_events(ShapeId self, bool flag) @cname("b3Shape_EnableHitEvents");
+
+// Returns true if hit events are enabled
+extern fn bool ShapeId.are_hit_events_enabled(ShapeId self) @cname("b3Shape_AreHitEventsEnabled");
+
+// Ray cast a shape directly. The ray runs from origin to origin + translation and the hit point
+// comes back as a world position, so the cast stays precise far from the world origin.
+extern fn WorldCastOutput ShapeId.ray_cast(ShapeId self, Pos origin, Vec3 translation) @cname("b3Shape_RayCast");
+
+// Get a copy of the shape's sphere. Asserts the type is correct.
+extern fn Sphere ShapeId.get_sphere(ShapeId self) @cname("b3Shape_GetSphere");
+
+// Get a copy of the shape's capsule. Asserts the type is correct.
+extern fn Capsule ShapeId.get_capsule(ShapeId self) @cname("b3Shape_GetCapsule");
+
+// Get the shape's convex hull. Asserts the type is correct.
+extern fn HullData* ShapeId.get_hull(ShapeId self) @cname("b3Shape_GetHull");
+
+// Get the shape's mesh. Asserts the type is correct.
+extern fn Mesh ShapeId.get_mesh(ShapeId self) @cname("b3Shape_GetMesh");
+
+// Get the shape's height field. Asserts the type is correct.
+extern fn HeightFieldData* ShapeId.get_height_field(ShapeId self) @cname("b3Shape_GetHeightField");
+
+// Get the shape's compound. Asserts the type is correct.
+extern fn CompoundData* ShapeId.get_compound(ShapeId self) @cname("b3Shape_GetCompound");
+
+// Allows you to change a shape to be a sphere or update the current sphere.
+// This does not modify the mass properties.
+// @see b3Body_ApplyMassFromShapes
+extern fn void ShapeId.set_sphere(ShapeId self, Sphere* sphere) @cname("b3Shape_SetSphere");
+
+// Allows you to change a shape to be a capsule or update the current capsule.
+// This does not modify the mass properties.
+// @see b3Body_ApplyMassFromShapes
+extern fn void ShapeId.set_capsule(ShapeId self, Capsule* capsule) @cname("b3Shape_SetCapsule");
+
+// Allows you to change a shape to be a hull or update the current hull.
+// This does not modify the mass properties.
+// @see b3Body_ApplyMassFromShapes
+extern fn void ShapeId.set_hull(ShapeId self, HullData* hull) @cname("b3Shape_SetHull");
+
+// Allows you to change a shape to be a mesh or update the current mesh.
+// This does not modify the mass properties.
+// @see b3Body_ApplyMassFromShapes
+extern fn void ShapeId.set_mesh(ShapeId self, MeshData* mesh_data, Vec3 scale) @cname("b3Shape_SetMesh");
+
+// Get the maximum capacity required for retrieving all the touching contacts on a shape
+extern fn int ShapeId.get_contact_capacity(ShapeId self) @cname("b3Shape_GetContactCapacity");
+
+// Get the touching contact data for a shape. The provided shapeId will be either shapeIdA or
+// shapeIdB on the contact data.
+// @note Box3D uses speculative collision so some contact points may be separated.
+// @returns the number of elements filled in the provided array
+// @warning do not ignore the return value, it specifies the valid number of elements
+extern fn int ShapeId.get_contact_data(ShapeId self, ContactData* contact_data, int capacity) @cname("b3Shape_GetContactData");
+
+// Get the maximum capacity required for retrieving all the overlapped shapes on a sensor shape.
+// This returns 0 if the provided shape is not a sensor.
+// @param shapeId the id of a sensor shape
+// @returns the required capacity to get all the overlaps in b3Shape_GetSensorOverlaps
+extern fn int ShapeId.get_sensor_capacity(ShapeId self) @cname("b3Shape_GetSensorCapacity");
+
+// Get the overlap data for a sensor shape.
+// @param shapeId the id of a sensor shape
+// @param visitorIds a user allocated array that is filled with the overlapping shapes (visitors)
+// @param capacity the capacity of overlappedShapes
+// @returns the number of elements filled in the provided array
+// @warning do not ignore the return value, it specifies the valid number of elements
+// @warning overlaps may contain destroyed shapes so use b3Shape_IsValid to confirm each overlap
+extern fn int ShapeId.get_sensor_data(ShapeId self, ShapeId* visitor_ids, int capacity) @cname("b3Shape_GetSensorData");
+
+// Get the current world AABB
+extern fn Aabb ShapeId.get_aabb(ShapeId self) @cname("b3Shape_GetAABB");
+
+// Compute the mass data for a shape
+extern fn MassData ShapeId.compute_mass_data(ShapeId self) @cname("b3Shape_ComputeMassData");
+
+// Get the closest point on a shape to a target point. Target and result are in world space.
+extern fn Vec3 ShapeId.get_closest_point(ShapeId self, Vec3 target) @cname("b3Shape_GetClosestPoint");
+
+// Apply a wind force to the body for this shape using the density of air. This considers
+// the projected area of the shape in the wind direction. This also considers
+// the relative velocity of the shape.
+// @param shapeId the shape id
+// @param wind the wind velocity in world space
+// @param drag the drag coefficient, the force that opposes the relative velocity
+// @param lift the lift coefficient, the force that is perpendicular to the relative velocity
+// @param maxSpeed the maximum relative speed. Speed cap is necessary for stability. Typically
+// 10m/s or less.
+// @param wake should this wake the body
+extern fn void ShapeId.apply_wind(ShapeId self, Vec3 wind, float drag, float lift, float max_speed, bool wake) @cname("b3Shape_ApplyWind");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
@@ -217,195 +386,26 @@ module box3d::shape @feat(!BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Shape identifier validation. Provides validation for up to 64K allocations.
-extern fn bool is_valid(ShapeId id) @cname("b3Shape_IsValid");
+// Use this to initialize your shape definition
+extern fn ShapeDef default_def() @cname("b3DefaultShapeDef");
 
-// Get the type of a shape
-extern fn ShapeType get_type(ShapeId shape_id) @cname("b3Shape_GetType");
+// b3CreateSphereShape; wrapped by create_sphere, which returns an Optional.
+extern fn ShapeId c_create_sphere(BodyId body_id, ShapeDef* def, Sphere* sphere) @cname("b3CreateSphereShape") @private;
 
-// Get the id of the body that a shape is attached to
-extern fn BodyId get_body(ShapeId shape_id) @cname("b3Shape_GetBody");
+// b3CreateCapsuleShape; wrapped by create_capsule, which returns an Optional.
+extern fn ShapeId c_create_capsule(BodyId body_id, ShapeDef* def, Capsule* capsule) @cname("b3CreateCapsuleShape") @private;
 
-// Get the world that owns this shape
-extern fn WorldId get_world(ShapeId shape_id) @cname("b3Shape_GetWorld");
+// b3CreateHullShape; wrapped by create_hull, which returns an Optional.
+extern fn ShapeId c_create_hull(BodyId body_id, ShapeDef* def, HullData* hull) @cname("b3CreateHullShape") @private;
 
-// Returns true if the shape is a sensor
-extern fn bool is_sensor(ShapeId shape_id) @cname("b3Shape_IsSensor");
+// b3CreateTransformedHullShape; wrapped by create_transformed_hull, which returns an Optional.
+extern fn ShapeId c_create_transformed_hull(BodyId body_id, ShapeDef* def, HullData* hull, Transform transform, Vec3 scale) @cname("b3CreateTransformedHullShape") @private;
 
-// Set the shape name.
-extern fn void set_name(ShapeId shape_id, ZString name) @cname("b3Shape_SetName");
+// b3CreateMeshShape; wrapped by create_mesh, which returns an Optional.
+extern fn ShapeId c_create_mesh(BodyId body_id, ShapeDef* def, MeshData* mesh, Vec3 scale) @cname("b3CreateMeshShape") @private;
 
-// Get the shape name. Returns an empty string if the name isn't set.
-extern fn ZString get_name(ShapeId shape_id) @cname("b3Shape_GetName");
+// b3CreateHeightFieldShape; wrapped by create_height_field, which returns an Optional.
+extern fn ShapeId c_create_height_field(BodyId body_id, ShapeDef* def, HeightFieldData* height_field) @cname("b3CreateHeightFieldShape") @private;
 
-// Set the user data for a shape
-extern fn void set_user_data(ShapeId shape_id, void* user_data) @cname("b3Shape_SetUserData");
-
-// Get the user data for a shape. This is useful when you get a shape id
-// from an event or query.
-extern fn void* get_user_data(ShapeId shape_id) @cname("b3Shape_GetUserData");
-
-// Set the mass density of a shape, usually in kg/m^3.
-// This will optionally update the mass properties on the parent body.
-// @see b3ShapeDef::density, b3Body_ApplyMassFromShapes
-extern fn void set_density(ShapeId shape_id, float density, bool update_body_mass) @cname("b3Shape_SetDensity");
-
-// Get the density of a shape, usually in kg/m^3
-extern fn float get_density(ShapeId shape_id) @cname("b3Shape_GetDensity");
-
-// Set the friction on a shape
-extern fn void set_friction(ShapeId shape_id, float friction) @cname("b3Shape_SetFriction");
-
-// Get the friction of a shape
-extern fn float get_friction(ShapeId shape_id) @cname("b3Shape_GetFriction");
-
-// Set the shape restitution (bounciness)
-extern fn void set_restitution(ShapeId shape_id, float restitution) @cname("b3Shape_SetRestitution");
-
-// Get the shape restitution
-extern fn float get_restitution(ShapeId shape_id) @cname("b3Shape_GetRestitution");
-
-// Set the shape base surface material. Does not change per triangle materials.
-extern fn void set_surface_material(ShapeId shape_id, SurfaceMaterial surface_material) @cname("b3Shape_SetSurfaceMaterial");
-
-// Get the base shape surface material.
-extern fn SurfaceMaterial get_surface_material(ShapeId shape_id) @cname("b3Shape_GetSurfaceMaterial");
-
-// Get the number of mesh surface materials.
-extern fn int get_mesh_material_count(ShapeId shape_id) @cname("b3Shape_GetMeshMaterialCount");
-
-// Set a surface material for a mesh shape.
-extern fn void set_mesh_material(ShapeId shape_id, SurfaceMaterial surface_material, int index) @cname("b3Shape_SetMeshMaterial");
-
-// Get a surface material for a mesh shape
-extern fn SurfaceMaterial get_mesh_surface_material(ShapeId shape_id, int index) @cname("b3Shape_GetMeshSurfaceMaterial");
-
-// Get the shape filter
-extern fn Filter get_filter(ShapeId shape_id) @cname("b3Shape_GetFilter");
-
-// Set the current filter. This is almost as expensive as recreating the shape.
-// @see b3ShapeDef::filter
-// @param shapeId the shape
-// @param filter the new filter
-// @param invokeContacts if true then the shape will have all contacts recomputed the next time
-// step (expensive)
-extern fn void set_filter(ShapeId shape_id, Filter filter, bool invoke_contacts) @cname("b3Shape_SetFilter");
-
-// Enable sensor events for this shape. Only applies to kinematic and dynamic bodies. Ignored for
-// sensors.
-// @see b3ShapeDef::isSensor
-extern fn void enable_sensor_events(ShapeId shape_id, bool flag) @cname("b3Shape_EnableSensorEvents");
-
-// Returns true if sensor events are enabled
-extern fn bool are_sensor_events_enabled(ShapeId shape_id) @cname("b3Shape_AreSensorEventsEnabled");
-
-// Enable contact events for this shape. Only applies to kinematic and dynamic bodies. Ignored for
-// sensors.
-// @see b3ShapeDef::enableContactEvents
-extern fn void enable_contact_events(ShapeId shape_id, bool flag) @cname("b3Shape_EnableContactEvents");
-
-// Returns true if contact events are enabled
-extern fn bool are_contact_events_enabled(ShapeId shape_id) @cname("b3Shape_AreContactEventsEnabled");
-
-// Enable pre-solve contact events for this shape. Only applies to dynamic bodies. These are
-// expensive and must be carefully handled due to multithreading. Ignored for sensors.
-// @see b3PreSolveFcn
-extern fn void enable_pre_solve_events(ShapeId shape_id, bool flag) @cname("b3Shape_EnablePreSolveEvents");
-
-// Returns true if pre-solve events are enabled
-extern fn bool are_pre_solve_events_enabled(ShapeId shape_id) @cname("b3Shape_ArePreSolveEventsEnabled");
-
-// Enable contact hit events for this shape. Ignored for sensors.
-// @see b3WorldDef.hitEventThreshold
-extern fn void enable_hit_events(ShapeId shape_id, bool flag) @cname("b3Shape_EnableHitEvents");
-
-// Returns true if hit events are enabled
-extern fn bool are_hit_events_enabled(ShapeId shape_id) @cname("b3Shape_AreHitEventsEnabled");
-
-// Ray cast a shape directly. The ray runs from origin to origin + translation and the hit point
-// comes back as a world position, so the cast stays precise far from the world origin.
-extern fn WorldCastOutput ray_cast(ShapeId shape_id, Pos origin, Vec3 translation) @cname("b3Shape_RayCast");
-
-// Get a copy of the shape's sphere. Asserts the type is correct.
-extern fn Sphere get_sphere(ShapeId shape_id) @cname("b3Shape_GetSphere");
-
-// Get a copy of the shape's capsule. Asserts the type is correct.
-extern fn Capsule get_capsule(ShapeId shape_id) @cname("b3Shape_GetCapsule");
-
-// Get the shape's convex hull. Asserts the type is correct.
-extern fn HullData* get_hull(ShapeId shape_id) @cname("b3Shape_GetHull");
-
-// Get the shape's mesh. Asserts the type is correct.
-extern fn Mesh get_mesh(ShapeId shape_id) @cname("b3Shape_GetMesh");
-
-// Get the shape's height field. Asserts the type is correct.
-extern fn HeightFieldData* get_height_field(ShapeId shape_id) @cname("b3Shape_GetHeightField");
-
-// Get the shape's compound. Asserts the type is correct.
-extern fn CompoundData* get_compound(ShapeId shape_id) @cname("b3Shape_GetCompound");
-
-// Allows you to change a shape to be a sphere or update the current sphere.
-// This does not modify the mass properties.
-// @see b3Body_ApplyMassFromShapes
-extern fn void set_sphere(ShapeId shape_id, Sphere* sphere) @cname("b3Shape_SetSphere");
-
-// Allows you to change a shape to be a capsule or update the current capsule.
-// This does not modify the mass properties.
-// @see b3Body_ApplyMassFromShapes
-extern fn void set_capsule(ShapeId shape_id, Capsule* capsule) @cname("b3Shape_SetCapsule");
-
-// Allows you to change a shape to be a hull or update the current hull.
-// This does not modify the mass properties.
-// @see b3Body_ApplyMassFromShapes
-extern fn void set_hull(ShapeId shape_id, HullData* hull) @cname("b3Shape_SetHull");
-
-// Allows you to change a shape to be a mesh or update the current mesh.
-// This does not modify the mass properties.
-// @see b3Body_ApplyMassFromShapes
-extern fn void set_mesh(ShapeId shape_id, MeshData* mesh_data, Vec3 scale) @cname("b3Shape_SetMesh");
-
-// Get the maximum capacity required for retrieving all the touching contacts on a shape
-extern fn int get_contact_capacity(ShapeId shape_id) @cname("b3Shape_GetContactCapacity");
-
-// Get the touching contact data for a shape. The provided shapeId will be either shapeIdA or
-// shapeIdB on the contact data.
-// @note Box3D uses speculative collision so some contact points may be separated.
-// @returns the number of elements filled in the provided array
-// @warning do not ignore the return value, it specifies the valid number of elements
-extern fn int get_contact_data(ShapeId shape_id, ContactData* contact_data, int capacity) @cname("b3Shape_GetContactData");
-
-// Get the maximum capacity required for retrieving all the overlapped shapes on a sensor shape.
-// This returns 0 if the provided shape is not a sensor.
-// @param shapeId the id of a sensor shape
-// @returns the required capacity to get all the overlaps in b3Shape_GetSensorOverlaps
-extern fn int get_sensor_capacity(ShapeId shape_id) @cname("b3Shape_GetSensorCapacity");
-
-// Get the overlap data for a sensor shape.
-// @param shapeId the id of a sensor shape
-// @param visitorIds a user allocated array that is filled with the overlapping shapes (visitors)
-// @param capacity the capacity of overlappedShapes
-// @returns the number of elements filled in the provided array
-// @warning do not ignore the return value, it specifies the valid number of elements
-// @warning overlaps may contain destroyed shapes so use b3Shape_IsValid to confirm each overlap
-extern fn int get_sensor_data(ShapeId shape_id, ShapeId* visitor_ids, int capacity) @cname("b3Shape_GetSensorData");
-
-// Get the current world AABB
-extern fn Aabb get_aabb(ShapeId shape_id) @cname("b3Shape_GetAABB");
-
-// Compute the mass data for a shape
-extern fn MassData compute_mass_data(ShapeId shape_id) @cname("b3Shape_ComputeMassData");
-
-// Get the closest point on a shape to a target point. Target and result are in world space.
-extern fn Vec3 get_closest_point(ShapeId shape_id, Vec3 target) @cname("b3Shape_GetClosestPoint");
-
-// Apply a wind force to the body for this shape using the density of air. This considers
-// the projected area of the shape in the wind direction. This also considers
-// the relative velocity of the shape.
-// @param shapeId the shape id
-// @param wind the wind velocity in world space
-// @param drag the drag coefficient, the force that opposes the relative velocity
-// @param lift the lift coefficient, the force that is perpendicular to the relative velocity
-// @param maxSpeed the maximum relative speed. Speed cap is necessary for stability. Typically
-// 10m/s or less.
-// @param wake should this wake the body
-extern fn void apply_wind(ShapeId shape_id, Vec3 wind, float drag, float lift, float max_speed, bool wake) @cname("b3Shape_ApplyWind");
+// b3CreateBakedCompoundShape; wrapped by create_baked_compound, which returns an Optional.
+extern fn ShapeId c_create_baked_compound(BodyId body_id, ShapeDef* def, CompoundData* compound) @cname("b3CreateBakedCompoundShape") @private;

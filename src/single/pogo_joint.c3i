@@ -39,65 +39,72 @@ struct PogoJointDef
 	float velocity;
 }
 
-// ---- Functions
+// ---- Joint id type
 
-// Use this to initialize your joint definition
-extern fn PogoJointDef default_pogo_joint_def() @cname("b3DefaultPogoJointDef");
 
-// Raw b3CreatePogoJoint; box3d::create_pogo_joint wraps it in an Optional.
-extern fn JointId c_create_pogo_joint(WorldId world_id, PogoJointDef* def) @cname("b3CreatePogoJoint") @private;
-
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
-
-$assert PogoJointDef::size == 152 && PogoJointDef::alignment == 8;
-
-module box3d::pogo_joint @feat(!BOX3D_DOUBLE_PRECISION);
+// The id of a pogo joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef PogoJointId = inline JointId;
 
 // ---- Functions
 
 // Set the rest length of a pogo joint
 // @param jointId The id for a pogo joint
 // @param length The new pogo joint length
-extern fn void set_rest_length(JointId joint_id, float length) @cname("b3PogoJoint_SetRestLength");
+extern fn void PogoJointId.set_rest_length(PogoJointId self, float length_) @cname("b3PogoJoint_SetRestLength");
 
 // Get the rest length of a pogo joint
-extern fn float get_rest_length(JointId joint_id) @cname("b3PogoJoint_GetRestLength");
+extern fn float PogoJointId.get_rest_length(PogoJointId self) @cname("b3PogoJoint_GetRestLength");
 
 // Set the spring stiffness in Hertz
-extern fn void set_spring_hertz(JointId joint_id, float hertz) @cname("b3PogoJoint_SetSpringHertz");
+extern fn void PogoJointId.set_spring_hertz(PogoJointId self, float hertz) @cname("b3PogoJoint_SetSpringHertz");
 
 // Get the spring Hertz
-extern fn float get_spring_hertz(JointId joint_id) @cname("b3PogoJoint_GetSpringHertz");
+extern fn float PogoJointId.get_spring_hertz(PogoJointId self) @cname("b3PogoJoint_GetSpringHertz");
 
 // Set the spring damping ratio, non-dimensional
-extern fn void set_spring_damping_ratio(JointId joint_id, float damping_ratio) @cname("b3PogoJoint_SetSpringDampingRatio");
+extern fn void PogoJointId.set_spring_damping_ratio(PogoJointId self, float damping_ratio) @cname("b3PogoJoint_SetSpringDampingRatio");
 
 // Get the spring damping ratio
-extern fn float get_spring_damping_ratio(JointId joint_id) @cname("b3PogoJoint_GetSpringDampingRatio");
+extern fn float PogoJointId.get_spring_damping_ratio(PogoJointId self) @cname("b3PogoJoint_GetSpringDampingRatio");
 
 // Set the max tension force, usually in Newtons.
-extern fn void set_max_tension_force(JointId joint_id, float force) @cname("b3PogoJoint_SetMaxTensionForce");
+extern fn void PogoJointId.set_max_tension_force(PogoJointId self, float force) @cname("b3PogoJoint_SetMaxTensionForce");
 
 // Get the max tension force, usually in Newtons.
-extern fn float get_max_tension_force(JointId joint_id) @cname("b3PogoJoint_GetMaxTensionForce");
+extern fn float PogoJointId.get_max_tension_force(PogoJointId self) @cname("b3PogoJoint_GetMaxTensionForce");
 
 // Set the max compression force, usually in Newtons.
-extern fn void set_max_compression_force(JointId joint_id, float force) @cname("b3PogoJoint_SetMaxCompressionForce");
+extern fn void PogoJointId.set_max_compression_force(PogoJointId self, float force) @cname("b3PogoJoint_SetMaxCompressionForce");
 
 // Get the max compression force, usually in Newtons.
-extern fn float get_max_compression_force(JointId joint_id) @cname("b3PogoJoint_GetMaxCompressionForce");
+extern fn float PogoJointId.get_max_compression_force(PogoJointId self) @cname("b3PogoJoint_GetMaxCompressionForce");
 
 // Set the unit ground normal.
-extern fn void set_normal(JointId joint_id, Vec3 normal) @cname("b3PogoJoint_SetNormal");
+extern fn void PogoJointId.set_normal(PogoJointId self, Vec3 normal) @cname("b3PogoJoint_SetNormal");
 
 // Get the unit ground normal.
-extern fn Vec3 get_normal(JointId joint_id) @cname("b3PogoJoint_GetNormal");
+extern fn Vec3 PogoJointId.get_normal(PogoJointId self) @cname("b3PogoJoint_GetNormal");
 
 // Get the current length of the pogo.
-extern fn float get_current_length(JointId joint_id) @cname("b3PogoJoint_GetCurrentLength");
+extern fn float PogoJointId.get_current_length(PogoJointId self) @cname("b3PogoJoint_GetCurrentLength");
 
 // Get the internal pogo velocity.
-extern fn float get_current_speed(JointId joint_id) @cname("b3PogoJoint_GetCurrentSpeed");
+extern fn float PogoJointId.get_current_speed(PogoJointId self) @cname("b3PogoJoint_GetCurrentSpeed");
 
 // Get the internal pogo impulse.
-extern fn float get_impulse(JointId joint_id) @cname("b3PogoJoint_GetImpulse");
+extern fn float PogoJointId.get_impulse(PogoJointId self) @cname("b3PogoJoint_GetImpulse");
+
+// ---- Layout checks: sizes and alignments measured from the C headers on this host
+
+$assert PogoJointDef::size == 152 && PogoJointDef::alignment == 8;
+
+module box3d::joint::pogo @feat(!BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
+// Use this to initialize your joint definition
+extern fn PogoJointDef default_def() @cname("b3DefaultPogoJointDef");
+
+// b3CreatePogoJoint; wrapped by create, which returns an Optional.
+extern fn PogoJointId c_create(WorldId world_id, PogoJointDef* def) @cname("b3CreatePogoJoint") @private;

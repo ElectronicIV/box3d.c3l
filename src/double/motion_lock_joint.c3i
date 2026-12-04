@@ -26,30 +26,37 @@ struct MotionLockJointDef
 	bool lock_angular_xy;
 }
 
+// ---- Joint id type
+
+
+// The id of a motion lock joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef MotionLockJointId = inline JointId;
+
 // ---- Functions
 
-// Use this to initialize your joint definition.
-extern fn MotionLockJointDef default_motion_lock_joint_def() @cname("b3DefaultMotionLockJointDef");
+// Enable/disable a linear lock.
+extern fn void MotionLockJointId.enable_linear_lock(MotionLockJointId self, int axis, bool flag) @cname("b3MotionLockJoint_EnableLinearLock");
 
-// Raw b3CreateMotionLockJoint; box3d::create_motion_lock_joint wraps it in an Optional.
-extern fn JointId c_create_motion_lock_joint(WorldId world_id, MotionLockJointDef* def) @cname("b3CreateMotionLockJoint") @private;
+// Is a linear lock enabled?
+extern fn bool MotionLockJointId.is_linear_lock_enabled(MotionLockJointId self, int axis) @cname("b3MotionLockJoint_IsLinearLockEnabled");
+
+// Enable/disable the angular lock.
+extern fn void MotionLockJointId.enable_angular_lock(MotionLockJointId self, bool flag) @cname("b3MotionLockJoint_EnableAngularLock");
+
+// Is the angular lock enabled?
+extern fn bool MotionLockJointId.is_angular_lock_enabled(MotionLockJointId self) @cname("b3MotionLockJoint_IsAngularLockEnabled");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert MotionLockJointDef::size == 120 && MotionLockJointDef::alignment == 8;
 
-module box3d::motion_lock_joint @feat(BOX3D_DOUBLE_PRECISION);
+module box3d::joint::motion_lock @feat(BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Enable/disable a linear lock.
-extern fn void enable_linear_lock(JointId joint_id, int axis, bool flag) @cname("b3MotionLockJoint_EnableLinearLock");
+// Use this to initialize your joint definition.
+extern fn MotionLockJointDef default_def() @cname("b3DefaultMotionLockJointDef");
 
-// Is a linear lock enabled?
-extern fn bool is_linear_lock_enabled(JointId joint_id, int axis) @cname("b3MotionLockJoint_IsLinearLockEnabled");
-
-// Enable/disable the angular lock.
-extern fn void enable_angular_lock(JointId joint_id, bool flag) @cname("b3MotionLockJoint_EnableAngularLock");
-
-// Is the angular lock enabled?
-extern fn bool is_angular_lock_enabled(JointId joint_id) @cname("b3MotionLockJoint_IsAngularLockEnabled");
+// b3CreateMotionLockJoint; wrapped by create, which returns an Optional.
+extern fn MotionLockJointId c_create(WorldId world_id, MotionLockJointDef* def) @cname("b3CreateMotionLockJoint") @private;

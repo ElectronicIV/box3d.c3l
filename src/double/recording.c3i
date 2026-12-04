@@ -59,20 +59,33 @@ struct RecQueryHit
 
 // ---- Functions
 
-// Create a recording buffer with an optional initial byte capacity.
-// Pass 0 to use the default (64 KiB). The buffer grows on demand.
-// @return a new recording, owned by the caller
-extern fn Recording* create_recording(int byte_capacity) @cname("b3CreateRecording");
-
 // Destroy a recording and free its buffer.
 // @param recording may be NULL
-extern fn void destroy_recording(Recording* recording) @cname("b3DestroyRecording");
+extern fn void Recording.destroy(Recording* self) @cname("b3DestroyRecording");
 
-// Raw b3SaveRecordingToFile; box3d::save_recording_to_file wraps it in an Optional.
+// Get a pointer to the raw recording bytes.
+// Valid until the recording buffer is modified or destroyed.
+// @param recording the recording handle
+// @return pointer to the byte buffer, or NULL if no bytes have been written
+extern fn char* Recording.get_data(Recording* self) @cname("b3Recording_GetData");
+
+// Get the number of bytes currently in the recording buffer.
+// @param recording the recording handle
+extern fn int Recording.get_size(Recording* self) @cname("b3Recording_GetSize");
+
+// Begin recording world mutations into the provided buffer.
+// The buffer is reset on each call so a single b3Recording can be reused for multiple sessions.
+// @param worldId the world to record
+// @param recording the recording handle to write into
+extern fn void WorldId.start_recording(WorldId self, Recording* recording) @cname("b3World_StartRecording");
+
+// End the current recording session. Writes the trailing geometry registry and
+// backpatches the header. The buffer remains valid until the recording is destroyed.
+// @param worldId the world currently being recorded
+extern fn void WorldId.stop_recording(WorldId self) @cname("b3World_StopRecording");
+
+// b3SaveRecordingToFile; wrapped by Recording.save_to_file, which returns an Optional.
 extern fn bool c_save_recording_to_file(Recording* recording, ZString path) @cname("b3SaveRecordingToFile") @private;
-
-// Raw b3LoadRecordingFromFile; box3d::load_recording_from_file wraps it in an Optional.
-extern fn Recording* c_load_recording_from_file(ZString path) @cname("b3LoadRecordingFromFile") @private;
 
 // Replay a recording from memory and verify it reproduces the same world-state hashes.
 // Stands up a fresh world, restores the seed snapshot, replays every op, and checks each embedded
@@ -82,11 +95,112 @@ extern fn Recording* c_load_recording_from_file(ZString path) @cname("b3LoadReco
 // @param workerCount reserved for future multithreaded replay; pass 1 for now
 extern fn bool validate_replay(void* data, int size, int worker_count) @cname("b3ValidateReplay");
 
-// Raw b3CreatePlayer; box3d::create_player wraps it in an Optional.
-extern fn RecPlayer* c_create_player(void* data, int size, int worker_count) @cname("b3CreatePlayer") @private;
-
 // Destroy the player and free all memory. Restores the previous global length scale.
-extern fn void destroy_player(RecPlayer* player) @cname("b3DestroyPlayer");
+extern fn void RecPlayer.destroy(RecPlayer* self) @cname("b3DestroyPlayer");
+
+// Advance one frame. dispatch ops until the next Step completes.
+// @return true when a frame was stepped, false at end-of-recording
+extern fn bool RecPlayer.step_frame(RecPlayer* self) @cname("b3RecPlayer_StepFrame");
+
+// Sub-step one frame. This will sub-step and return immediately after body creation.
+// The next call will execute the time step. This allows bodies to be rendered
+// at the creation pose.
+extern fn void RecPlayer.sub_step_frame(RecPlayer* self) @cname("b3RecPlayer_SubStepFrame");
+
+// Rewind to frame 0 (in-place restore so the world id stays stable).
+extern fn void RecPlayer.restart(RecPlayer* self) @cname("b3RecPlayer_Restart");
+
+// Seek to a specific frame. Forward seek steps op-by-op; backward seek restores
+// the nearest keyframe then re-steps the remaining gap.
+extern fn void RecPlayer.seek_frame(RecPlayer* self, int target_frame) @cname("b3RecPlayer_SeekFrame");
+
+// @return the world currently driven by this player
+extern fn WorldId RecPlayer.get_world_id(RecPlayer* self) @cname("b3RecPlayer_GetWorldId");
+
+// @return the last fully-stepped frame index (0 before any step)
+extern fn int RecPlayer.get_frame(RecPlayer* self) @cname("b3RecPlayer_GetFrame");
+
+// @return total number of recorded frames
+extern fn int RecPlayer.get_frame_count(RecPlayer* self) @cname("b3RecPlayer_GetFrameCount");
+
+// @return true when the op stream is exhausted
+extern fn bool RecPlayer.is_at_end(RecPlayer* self) @cname("b3RecPlayer_IsAtEnd");
+
+// @return true when the op stream is paused between body creation and world step.
+extern fn bool RecPlayer.is_at_pre_step(RecPlayer* self) @cname("b3RecPlayer_IsAtPreStep");
+
+// @return true when any StateHash mismatch has been detected
+extern fn bool RecPlayer.has_diverged(RecPlayer* self) @cname("b3RecPlayer_HasDiverged");
+
+// @return a summary of the recording read at open: frame count, recorded tuning, and bounds
+extern fn RecPlayerInfo RecPlayer.get_info(RecPlayer* self) @cname("b3RecPlayer_GetInfo");
+
+// @return the first frame at which replay diverged, or -1 if it has not diverged
+extern fn int RecPlayer.get_diverge_frame(RecPlayer* self) @cname("b3RecPlayer_GetDivergeFrame");
+
+// Set the worker count of the replay world. Clamped to [1, B3_MAX_WORKERS]. Applied to the live
+// world at once and reused whenever the player rebuilds its world on Restart or a backward seek.
+// Replaying at a different count than recorded re-partitions the constraint graph, so the
+// StateHash check becomes a cross-thread determinism test.
+extern fn void RecPlayer.set_worker_count(RecPlayer* self, int count) @cname("b3RecPlayer_SetWorkerCount");
+
+// Tune the keyframe ring used to speed up backward seeking. A keyframe is a periodic snapshot the
+// player restores from instead of replaying from the start, trading memory for seek speed.
+// @param player the recording player
+// @param budgetBytes memory cap for the kept snapshots; the spacing widens to stay under it
+// @param minIntervalFrames finest spacing between keyframes, in frames
+// A zero budget or a non-positive interval keeps that value. Clears the existing ring, so call
+// b3RecPlayer_Restart afterward to repopulate it under the new policy.
+extern fn void RecPlayer.set_keyframe_policy(RecPlayer* self, usz budget_bytes, int min_interval_frames) @cname("b3RecPlayer_SetKeyframePolicy");
+
+// @return the keyframe memory budget in bytes
+extern fn usz RecPlayer.get_keyframe_budget(RecPlayer* self) @cname("b3RecPlayer_GetKeyframeBudget");
+
+// @return the finest keyframe spacing in frames
+extern fn int RecPlayer.get_keyframe_min_interval(RecPlayer* self) @cname("b3RecPlayer_GetKeyframeMinInterval");
+
+// @return the current keyframe spacing in frames; starts at the min interval and doubles as the
+// ring evicts to stay under budget, so it reflects the effective backward-seek granularity now
+extern fn int RecPlayer.get_keyframe_interval(RecPlayer* self) @cname("b3RecPlayer_GetKeyframeInterval");
+
+// @return the memory currently held by keyframe snapshots, in bytes
+extern fn usz RecPlayer.get_keyframe_bytes(RecPlayer* self) @cname("b3RecPlayer_GetKeyframeBytes");
+
+// @return the number of bodies tracked in creation order (including holes for destroyed bodies)
+extern fn int RecPlayer.get_body_count(RecPlayer* self) @cname("b3RecPlayer_GetBodyCount");
+
+// Resolve a creation ordinal to the live body id at the current frame.
+// @return the body id, or a null id if that ordinal is out of range or its body is destroyed
+extern fn BodyId RecPlayer.get_body_id(RecPlayer* self, int index) @cname("b3RecPlayer_GetBodyId");
+
+// Wire host debug-shape callbacks into the player's replay world so a renderer can build
+// per-shape draw resources (the 3D sample needs this or the replay world draws nothing).
+// Rebuilds the current world under the new callbacks and rewinds to frame 0, so call it
+// once right after b3RecPlayer_Create and re-read the world id afterward. The callbacks
+// persist across Restart and backward seeks, which recreate the world internally.
+// @param player the player to configure
+// @param createDebugShape called when a replayed shape is added; returns a user draw handle
+// @param destroyDebugShape called when a replayed shape is removed; may be NULL
+// @param context user context passed to both callbacks
+extern fn void RecPlayer.set_debug_shape_callbacks(RecPlayer* self, CreateDebugShapeCallback create_debug_shape, DestroyDebugShapeCallback destroy_debug_shape, void* context) @cname("b3RecPlayer_SetDebugShapeCallbacks");
+
+// Draw the spatial queries recorded during the most recently replayed frame, layered on top of the
+// world. Call after b3World_Draw. NULL draw function pointers are skipped.
+// @param player a valid player handle
+// @param draw debug draw callbacks
+// @param queryIndex index of the frame query to draw, or -1 to draw all of them
+// @param selectedIndex index of the query to emphasize (reserved color plus a label), or -1 for
+// none
+extern fn void RecPlayer.draw_frame_queries(RecPlayer* self, DebugDraw* draw, int query_index, int selected_index) @cname("b3RecPlayer_DrawFrameQueries");
+
+// @return the number of spatial queries recorded for the most recently replayed frame
+extern fn int RecPlayer.get_frame_query_count(RecPlayer* self) @cname("b3RecPlayer_GetFrameQueryCount");
+
+// Get a recorded query from the most recently replayed frame by index.
+extern fn RecQueryInfo RecPlayer.get_frame_query(RecPlayer* self, int index) @cname("b3RecPlayer_GetFrameQuery");
+
+// Get one result of a recorded query from the most recently replayed frame.
+extern fn RecQueryHit RecPlayer.get_frame_query_hit(RecPlayer* self, int query_index, int hit_index) @cname("b3RecPlayer_GetFrameQueryHit");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
@@ -99,135 +213,17 @@ module box3d::rec_player @feat(BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Advance one frame. dispatch ops until the next Step completes.
-// @return true when a frame was stepped, false at end-of-recording
-extern fn bool step_frame(RecPlayer* player) @cname("b3RecPlayer_StepFrame");
-
-// Sub-step one frame. This will sub-step and return immediately after body creation.
-// The next call will execute the time step. This allows bodies to be rendered
-// at the creation pose.
-extern fn void sub_step_frame(RecPlayer* player) @cname("b3RecPlayer_SubStepFrame");
-
-// Rewind to frame 0 (in-place restore so the world id stays stable).
-extern fn void restart(RecPlayer* player) @cname("b3RecPlayer_Restart");
-
-// Seek to a specific frame. Forward seek steps op-by-op; backward seek restores
-// the nearest keyframe then re-steps the remaining gap.
-extern fn void seek_frame(RecPlayer* player, int target_frame) @cname("b3RecPlayer_SeekFrame");
-
-// @return the world currently driven by this player
-extern fn WorldId get_world_id(RecPlayer* player) @cname("b3RecPlayer_GetWorldId");
-
-// @return the last fully-stepped frame index (0 before any step)
-extern fn int get_frame(RecPlayer* player) @cname("b3RecPlayer_GetFrame");
-
-// @return total number of recorded frames
-extern fn int get_frame_count(RecPlayer* player) @cname("b3RecPlayer_GetFrameCount");
-
-// @return true when the op stream is exhausted
-extern fn bool is_at_end(RecPlayer* player) @cname("b3RecPlayer_IsAtEnd");
-
-// @return true when the op stream is paused between body creation and world step.
-extern fn bool is_at_pre_step(RecPlayer* player) @cname("b3RecPlayer_IsAtPreStep");
-
-// @return true when any StateHash mismatch has been detected
-extern fn bool has_diverged(RecPlayer* player) @cname("b3RecPlayer_HasDiverged");
-
-// @return a summary of the recording read at open: frame count, recorded tuning, and bounds
-extern fn RecPlayerInfo get_info(RecPlayer* player) @cname("b3RecPlayer_GetInfo");
-
-// @return the first frame at which replay diverged, or -1 if it has not diverged
-extern fn int get_diverge_frame(RecPlayer* player) @cname("b3RecPlayer_GetDivergeFrame");
-
-// Set the worker count of the replay world. Clamped to [1, B3_MAX_WORKERS]. Applied to the live
-// world at once and reused whenever the player rebuilds its world on Restart or a backward seek.
-// Replaying at a different count than recorded re-partitions the constraint graph, so the
-// StateHash check becomes a cross-thread determinism test.
-extern fn void set_worker_count(RecPlayer* player, int count) @cname("b3RecPlayer_SetWorkerCount");
-
-// Tune the keyframe ring used to speed up backward seeking. A keyframe is a periodic snapshot the
-// player restores from instead of replaying from the start, trading memory for seek speed.
-// @param player the recording player
-// @param budgetBytes memory cap for the kept snapshots; the spacing widens to stay under it
-// @param minIntervalFrames finest spacing between keyframes, in frames
-// A zero budget or a non-positive interval keeps that value. Clears the existing ring, so call
-// b3RecPlayer_Restart afterward to repopulate it under the new policy.
-extern fn void set_keyframe_policy(RecPlayer* player, usz budget_bytes, int min_interval_frames) @cname("b3RecPlayer_SetKeyframePolicy");
-
-// @return the keyframe memory budget in bytes
-extern fn usz get_keyframe_budget(RecPlayer* player) @cname("b3RecPlayer_GetKeyframeBudget");
-
-// @return the finest keyframe spacing in frames
-extern fn int get_keyframe_min_interval(RecPlayer* player) @cname("b3RecPlayer_GetKeyframeMinInterval");
-
-// @return the current keyframe spacing in frames; starts at the min interval and doubles as the
-// ring evicts to stay under budget, so it reflects the effective backward-seek granularity now
-extern fn int get_keyframe_interval(RecPlayer* player) @cname("b3RecPlayer_GetKeyframeInterval");
-
-// @return the memory currently held by keyframe snapshots, in bytes
-extern fn usz get_keyframe_bytes(RecPlayer* player) @cname("b3RecPlayer_GetKeyframeBytes");
-
-// @return the number of bodies tracked in creation order (including holes for destroyed bodies)
-extern fn int get_body_count(RecPlayer* player) @cname("b3RecPlayer_GetBodyCount");
-
-// Resolve a creation ordinal to the live body id at the current frame.
-// @return the body id, or a null id if that ordinal is out of range or its body is destroyed
-extern fn BodyId get_body_id(RecPlayer* player, int index) @cname("b3RecPlayer_GetBodyId");
-
-// Wire host debug-shape callbacks into the player's replay world so a renderer can build
-// per-shape draw resources (the 3D sample needs this or the replay world draws nothing).
-// Rebuilds the current world under the new callbacks and rewinds to frame 0, so call it
-// once right after b3RecPlayer_Create and re-read the world id afterward. The callbacks
-// persist across Restart and backward seeks, which recreate the world internally.
-// @param player the player to configure
-// @param createDebugShape called when a replayed shape is added; returns a user draw handle
-// @param destroyDebugShape called when a replayed shape is removed; may be NULL
-// @param context user context passed to both callbacks
-extern fn void set_debug_shape_callbacks(RecPlayer* player, CreateDebugShapeCallback create_debug_shape, DestroyDebugShapeCallback destroy_debug_shape, void* context) @cname("b3RecPlayer_SetDebugShapeCallbacks");
-
-// Draw the spatial queries recorded during the most recently replayed frame, layered on top of the
-// world. Call after b3World_Draw. NULL draw function pointers are skipped.
-// @param player a valid player handle
-// @param draw debug draw callbacks
-// @param queryIndex index of the frame query to draw, or -1 to draw all of them
-// @param selectedIndex index of the query to emphasize (reserved color plus a label), or -1 for
-// none
-extern fn void draw_frame_queries(RecPlayer* player, DebugDraw* draw, int query_index, int selected_index) @cname("b3RecPlayer_DrawFrameQueries");
-
-// @return the number of spatial queries recorded for the most recently replayed frame
-extern fn int get_frame_query_count(RecPlayer* player) @cname("b3RecPlayer_GetFrameQueryCount");
-
-// Get a recorded query from the most recently replayed frame by index.
-extern fn RecQueryInfo get_frame_query(RecPlayer* player, int index) @cname("b3RecPlayer_GetFrameQuery");
-
-// Get one result of a recorded query from the most recently replayed frame.
-extern fn RecQueryHit get_frame_query_hit(RecPlayer* player, int query_index, int hit_index) @cname("b3RecPlayer_GetFrameQueryHit");
+// b3CreatePlayer; wrapped by create, which returns an Optional.
+extern fn RecPlayer* c_create(void* data, int size, int worker_count) @cname("b3CreatePlayer") @private;
 
 module box3d::recording @feat(BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Get a pointer to the raw recording bytes.
-// Valid until the recording buffer is modified or destroyed.
-// @param recording the recording handle
-// @return pointer to the byte buffer, or NULL if no bytes have been written
-extern fn char* get_data(Recording* recording) @cname("b3Recording_GetData");
+// Create a recording buffer with an optional initial byte capacity.
+// Pass 0 to use the default (64 KiB). The buffer grows on demand.
+// @return a new recording, owned by the caller
+extern fn Recording* create(int byte_capacity) @cname("b3CreateRecording");
 
-// Get the number of bytes currently in the recording buffer.
-// @param recording the recording handle
-extern fn int get_size(Recording* recording) @cname("b3Recording_GetSize");
-
-module box3d::world @feat(BOX3D_DOUBLE_PRECISION);
-
-// ---- Functions
-
-// Begin recording world mutations into the provided buffer.
-// The buffer is reset on each call so a single b3Recording can be reused for multiple sessions.
-// @param worldId the world to record
-// @param recording the recording handle to write into
-extern fn void start_recording(WorldId world_id, Recording* recording) @cname("b3World_StartRecording");
-
-// End the current recording session. Writes the trailing geometry registry and
-// backpatches the header. The buffer remains valid until the recording is destroyed.
-// @param worldId the world currently being recorded
-extern fn void stop_recording(WorldId world_id) @cname("b3World_StopRecording");
+// b3LoadRecordingFromFile; wrapped by load_from_file, which returns an Optional.
+extern fn Recording* c_load_from_file(ZString path) @cname("b3LoadRecordingFromFile") @private;

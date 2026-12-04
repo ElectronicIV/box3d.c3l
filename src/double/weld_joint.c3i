@@ -27,42 +27,49 @@ struct WeldJointDef
 	float angular_damping_ratio;
 }
 
+// ---- Joint id type
+
+
+// The id of a weld joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef WeldJointId = inline JointId;
+
 // ---- Functions
 
-// Use this to initialize your joint definition
-extern fn WeldJointDef default_weld_joint_def() @cname("b3DefaultWeldJointDef");
+// Set the weld joint linear stiffness in Hertz. 0 is rigid.
+extern fn void WeldJointId.set_linear_hertz(WeldJointId self, float hertz) @cname("b3WeldJoint_SetLinearHertz");
 
-// Raw b3CreateWeldJoint; box3d::create_weld_joint wraps it in an Optional.
-extern fn JointId c_create_weld_joint(WorldId world_id, WeldJointDef* def) @cname("b3CreateWeldJoint") @private;
+// Get the weld joint linear stiffness in Hertz
+extern fn float WeldJointId.get_linear_hertz(WeldJointId self) @cname("b3WeldJoint_GetLinearHertz");
+
+// Set the weld joint linear damping ratio (non-dimensional)
+extern fn void WeldJointId.set_linear_damping_ratio(WeldJointId self, float damping_ratio) @cname("b3WeldJoint_SetLinearDampingRatio");
+
+// Get the weld joint linear damping ratio (non-dimensional)
+extern fn float WeldJointId.get_linear_damping_ratio(WeldJointId self) @cname("b3WeldJoint_GetLinearDampingRatio");
+
+// Set the weld joint angular stiffness in Hertz. 0 is rigid.
+extern fn void WeldJointId.set_angular_hertz(WeldJointId self, float hertz) @cname("b3WeldJoint_SetAngularHertz");
+
+// Get the weld joint angular stiffness in Hertz
+extern fn float WeldJointId.get_angular_hertz(WeldJointId self) @cname("b3WeldJoint_GetAngularHertz");
+
+// Set weld joint angular damping ratio, non-dimensional
+extern fn void WeldJointId.set_angular_damping_ratio(WeldJointId self, float damping_ratio) @cname("b3WeldJoint_SetAngularDampingRatio");
+
+// Get the weld joint angular damping ratio, non-dimensional
+extern fn float WeldJointId.get_angular_damping_ratio(WeldJointId self) @cname("b3WeldJoint_GetAngularDampingRatio");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert WeldJointDef::size == 128 && WeldJointDef::alignment == 8;
 
-module box3d::weld_joint @feat(BOX3D_DOUBLE_PRECISION);
+module box3d::joint::weld @feat(BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Set the weld joint linear stiffness in Hertz. 0 is rigid.
-extern fn void set_linear_hertz(JointId joint_id, float hertz) @cname("b3WeldJoint_SetLinearHertz");
+// Use this to initialize your joint definition
+extern fn WeldJointDef default_def() @cname("b3DefaultWeldJointDef");
 
-// Get the weld joint linear stiffness in Hertz
-extern fn float get_linear_hertz(JointId joint_id) @cname("b3WeldJoint_GetLinearHertz");
-
-// Set the weld joint linear damping ratio (non-dimensional)
-extern fn void set_linear_damping_ratio(JointId joint_id, float damping_ratio) @cname("b3WeldJoint_SetLinearDampingRatio");
-
-// Get the weld joint linear damping ratio (non-dimensional)
-extern fn float get_linear_damping_ratio(JointId joint_id) @cname("b3WeldJoint_GetLinearDampingRatio");
-
-// Set the weld joint angular stiffness in Hertz. 0 is rigid.
-extern fn void set_angular_hertz(JointId joint_id, float hertz) @cname("b3WeldJoint_SetAngularHertz");
-
-// Get the weld joint angular stiffness in Hertz
-extern fn float get_angular_hertz(JointId joint_id) @cname("b3WeldJoint_GetAngularHertz");
-
-// Set weld joint angular damping ratio, non-dimensional
-extern fn void set_angular_damping_ratio(JointId joint_id, float damping_ratio) @cname("b3WeldJoint_SetAngularDampingRatio");
-
-// Get the weld joint angular damping ratio, non-dimensional
-extern fn float get_angular_damping_ratio(JointId joint_id) @cname("b3WeldJoint_GetAngularDampingRatio");
+// b3CreateWeldJoint; wrapped by create, which returns an Optional.
+extern fn WeldJointId c_create(WorldId world_id, WeldJointDef* def) @cname("b3CreateWeldJoint") @private;

@@ -120,97 +120,82 @@ struct BodyDef
 
 // ---- Functions
 
-// Use this to initialize your body definition
-extern fn BodyDef default_body_def() @cname("b3DefaultBodyDef");
-
-// Raw b3CreateBody; box3d::create_body wraps it in an Optional.
-extern fn BodyId c_create_body(WorldId world_id, BodyDef* def) @cname("b3CreateBody") @private;
-
 // Destroy a rigid body given an id. This destroys all shapes and joints attached to the body.
 // Do not keep references to the associated shapes and joints.
-extern fn void destroy_body(BodyId body_id) @cname("b3DestroyBody");
-
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
-
-$assert BodyType::size == 4 && BodyType::alignment == 4;
-$assert BodyDef::size == 112 && BodyDef::alignment == 8;
-
-module box3d::body @feat(!BOX3D_DOUBLE_PRECISION);
-
-// ---- Functions
+extern fn void BodyId.destroy(BodyId self) @cname("b3DestroyBody");
 
 // Body identifier validation. A valid body exists in a world and is non-null.
 // This can be used to detect orphaned ids. Provides validation for up to 64K allocations.
-extern fn bool is_valid(BodyId id) @cname("b3Body_IsValid");
+extern fn bool BodyId.is_valid(BodyId self) @cname("b3Body_IsValid");
 
 // Get the body type: static, kinematic, or dynamic
-extern fn BodyType get_type(BodyId body_id) @cname("b3Body_GetType");
+extern fn BodyType BodyId.get_type(BodyId self) @cname("b3Body_GetType");
 
 // Change the body type. This is an expensive operation. This automatically updates the mass
 // properties regardless of the automatic mass setting.
-extern fn void set_type(BodyId body_id, BodyType type) @cname("b3Body_SetType");
+extern fn void BodyId.set_type(BodyId self, BodyType type) @cname("b3Body_SetType");
 
 // Set the body name.
-extern fn void set_name(BodyId body_id, ZString name) @cname("b3Body_SetName");
+extern fn void BodyId.set_name(BodyId self, ZString name) @cname("b3Body_SetName");
 
 // Get the body name. Returns an empty string if the name isn't set.
-extern fn ZString get_name(BodyId body_id) @cname("b3Body_GetName");
+extern fn ZString BodyId.get_name(BodyId self) @cname("b3Body_GetName");
 
 // Set the user data for a body
-extern fn void set_user_data(BodyId body_id, void* user_data) @cname("b3Body_SetUserData");
+extern fn void BodyId.set_user_data(BodyId self, void* user_data) @cname("b3Body_SetUserData");
 
 // Get the user data stored in a body
-extern fn void* get_user_data(BodyId body_id) @cname("b3Body_GetUserData");
+extern fn void* BodyId.get_user_data(BodyId self) @cname("b3Body_GetUserData");
 
 // Get the world position of a body. This is the location of the body origin.
-extern fn Pos get_position(BodyId body_id) @cname("b3Body_GetPosition");
+extern fn Pos BodyId.get_position(BodyId self) @cname("b3Body_GetPosition");
 
 // Get the world rotation of a body as a quaternion
-extern fn Quat get_rotation(BodyId body_id) @cname("b3Body_GetRotation");
+extern fn Quat BodyId.get_rotation(BodyId self) @cname("b3Body_GetRotation");
 
 // Get the world transform of a body.
-extern fn WorldTransform get_transform(BodyId body_id) @cname("b3Body_GetTransform");
+extern fn WorldTransform BodyId.get_transform(BodyId self) @cname("b3Body_GetTransform");
 
 // Set the world transform of a body. This acts as a teleport and is fairly expensive.
 // @note Generally you should create a body with the intended transform.
 // @see b3BodyDef::position and b3BodyDef::rotation.
-extern fn void set_transform(BodyId body_id, Pos position, Quat rotation) @cname("b3Body_SetTransform");
+extern fn void BodyId.set_transform(BodyId self, Pos position, Quat rotation) @cname("b3Body_SetTransform");
 
 // Get a local point on a body given a world point.
-extern fn Vec3 get_local_point(BodyId body_id, Pos world_point) @cname("b3Body_GetLocalPoint");
+extern fn Vec3 BodyId.get_local_point(BodyId self, Pos world_point) @cname("b3Body_GetLocalPoint");
 
 // Get a world point on a body given a local point.
-extern fn Pos get_world_point(BodyId body_id, Vec3 local_point) @cname("b3Body_GetWorldPoint");
+extern fn Pos BodyId.get_world_point(BodyId self, Vec3 local_point) @cname("b3Body_GetWorldPoint");
 
 // Get a local vector on a body given a world vector.
-extern fn Vec3 get_local_vector(BodyId body_id, Vec3 world_vector) @cname("b3Body_GetLocalVector");
+extern fn Vec3 BodyId.get_local_vector(BodyId self, Vec3 world_vector) @cname("b3Body_GetLocalVector");
 
 // Get a world vector on a body given a local vector.
-extern fn Vec3 get_world_vector(BodyId body_id, Vec3 local_vector) @cname("b3Body_GetWorldVector");
+extern fn Vec3 BodyId.get_world_vector(BodyId self, Vec3 local_vector) @cname("b3Body_GetWorldVector");
 
 // Get the linear velocity of a body's center of mass. Usually in meters per second.
-extern fn Vec3 get_linear_velocity(BodyId body_id) @cname("b3Body_GetLinearVelocity");
+extern fn Vec3 BodyId.get_linear_velocity(BodyId self) @cname("b3Body_GetLinearVelocity");
 
 // Get the angular velocity of a body in radians per second.
-extern fn Vec3 get_angular_velocity(BodyId body_id) @cname("b3Body_GetAngularVelocity");
+extern fn Vec3 BodyId.get_angular_velocity(BodyId self) @cname("b3Body_GetAngularVelocity");
 
 // Set the linear velocity of a body at the center of mass. Usually in meters per second.
-extern fn void set_linear_velocity(BodyId body_id, Vec3 linear_velocity) @cname("b3Body_SetLinearVelocity");
+extern fn void BodyId.set_linear_velocity(BodyId self, Vec3 linear_velocity) @cname("b3Body_SetLinearVelocity");
 
 // Set the angular velocity of a body in radians per second.
-extern fn void set_angular_velocity(BodyId body_id, Vec3 angular_velocity) @cname("b3Body_SetAngularVelocity");
+extern fn void BodyId.set_angular_velocity(BodyId self, Vec3 angular_velocity) @cname("b3Body_SetAngularVelocity");
 
 // Set the velocity to reach the given transform after a given time step.
 // The result will be close but maybe not exact. This is meant for kinematic bodies.
 // The target is not applied if the velocity would be below the sleep threshold.
 // This will optionally wake the body if asleep, but only if the movement is significant.
-extern fn void set_target_transform(BodyId body_id, WorldTransform target, float time_step, bool wake) @cname("b3Body_SetTargetTransform");
+extern fn void BodyId.set_target_transform(BodyId self, WorldTransform target, float time_step, bool wake) @cname("b3Body_SetTargetTransform");
 
 // Get the linear velocity of a local point attached to a body. Usually in meters per second.
-extern fn Vec3 get_local_point_velocity(BodyId body_id, Vec3 local_point) @cname("b3Body_GetLocalPointVelocity");
+extern fn Vec3 BodyId.get_local_point_velocity(BodyId self, Vec3 local_point) @cname("b3Body_GetLocalPointVelocity");
 
 // Get the linear velocity of a world point attached to a body. Usually in meters per second.
-extern fn Vec3 get_world_point_velocity(BodyId body_id, Pos world_point) @cname("b3Body_GetWorldPointVelocity");
+extern fn Vec3 BodyId.get_world_point_velocity(BodyId self, Pos world_point) @cname("b3Body_GetWorldPointVelocity");
 
 // Apply a force at a world point. If the force is not applied at the center of mass,
 // it will generate a torque and affect the angular velocity. This optionally wakes up the body.
@@ -219,21 +204,21 @@ extern fn Vec3 get_world_point_velocity(BodyId body_id, Pos world_point) @cname(
 // @param force The world force vector, usually in newtons (N)
 // @param point The world position of the point of application
 // @param wake Option to wake up the body
-extern fn void apply_force(BodyId body_id, Vec3 force, Pos point, bool wake) @cname("b3Body_ApplyForce");
+extern fn void BodyId.apply_force(BodyId self, Vec3 force, Pos point, bool wake) @cname("b3Body_ApplyForce");
 
 // Apply a force to the center of mass. This optionally wakes up the body.
 // The force is ignored if the body is not awake.
 // @param bodyId The body id
 // @param force the world force vector, usually in newtons (N).
 // @param wake also wake up the body
-extern fn void apply_force_to_center(BodyId body_id, Vec3 force, bool wake) @cname("b3Body_ApplyForceToCenter");
+extern fn void BodyId.apply_force_to_center(BodyId self, Vec3 force, bool wake) @cname("b3Body_ApplyForceToCenter");
 
 // Apply a torque. This affects the angular velocity without affecting the linear velocity.
 // This optionally wakes the body. The torque is ignored if the body is not awake.
 // @param bodyId The body id
 // @param torque the world torque vector, usually in N*m.
 // @param wake also wake up the body
-extern fn void apply_torque(BodyId body_id, Vec3 torque, bool wake) @cname("b3Body_ApplyTorque");
+extern fn void BodyId.apply_torque(BodyId self, Vec3 torque, bool wake) @cname("b3Body_ApplyTorque");
 
 // Apply an impulse at a point. This immediately modifies the velocity.
 // It also modifies the angular velocity if the point of application
@@ -245,7 +230,7 @@ extern fn void apply_torque(BodyId body_id, Vec3 torque, bool wake) @cname("b3Bo
 // @param wake also wake up the body
 // @warning This should be used for one-shot impulses. If you need a steady force,
 // use a force instead, which will work better with the sub-stepping solver.
-extern fn void apply_linear_impulse(BodyId body_id, Vec3 impulse, Pos point, bool wake) @cname("b3Body_ApplyLinearImpulse");
+extern fn void BodyId.apply_linear_impulse(BodyId self, Vec3 impulse, Pos point, bool wake) @cname("b3Body_ApplyLinearImpulse");
 
 // Apply an impulse to the center of mass. This immediately modifies the velocity.
 // The impulse is ignored if the body is not awake. This optionally wakes the body.
@@ -254,7 +239,7 @@ extern fn void apply_linear_impulse(BodyId body_id, Vec3 impulse, Pos point, boo
 // @param wake also wake up the body
 // @warning This should be used for one-shot impulses. If you need a steady force,
 // use a force instead, which will work better with the sub-stepping solver.
-extern fn void apply_linear_impulse_to_center(BodyId body_id, Vec3 impulse, bool wake) @cname("b3Body_ApplyLinearImpulseToCenter");
+extern fn void BodyId.apply_linear_impulse_to_center(BodyId self, Vec3 impulse, bool wake) @cname("b3Body_ApplyLinearImpulseToCenter");
 
 // Apply an angular impulse in world space. The impulse is ignored if the body is not awake.
 // This optionally wakes the body.
@@ -263,187 +248,202 @@ extern fn void apply_linear_impulse_to_center(BodyId body_id, Vec3 impulse, bool
 // @param wake also wake up the body
 // @warning This should be used for one-shot impulses. If you need a steady torque,
 // use a torque instead, which will work better with the sub-stepping solver.
-extern fn void apply_angular_impulse(BodyId body_id, Vec3 impulse, bool wake) @cname("b3Body_ApplyAngularImpulse");
+extern fn void BodyId.apply_angular_impulse(BodyId self, Vec3 impulse, bool wake) @cname("b3Body_ApplyAngularImpulse");
 
 // Get the mass of the body, usually in kilograms
-extern fn float get_mass(BodyId body_id) @cname("b3Body_GetMass");
+extern fn float BodyId.get_mass(BodyId self) @cname("b3Body_GetMass");
 
 // Get the rotational inertia of the body in local space, usually in kg*m^2
-extern fn Matrix3 get_local_rotational_inertia(BodyId body_id) @cname("b3Body_GetLocalRotationalInertia");
+extern fn Matrix3 BodyId.get_local_rotational_inertia(BodyId self) @cname("b3Body_GetLocalRotationalInertia");
 
 // Get the inverse mass of the body, usually in 1/kilograms
-extern fn float get_inverse_mass(BodyId body_id) @cname("b3Body_GetInverseMass");
+extern fn float BodyId.get_inverse_mass(BodyId self) @cname("b3Body_GetInverseMass");
 
 // Get the inverse rotational inertia of the body in world space, usually in 1/kg*m^2
-extern fn Matrix3 get_world_inverse_rotational_inertia(BodyId body_id) @cname("b3Body_GetWorldInverseRotationalInertia");
+extern fn Matrix3 BodyId.get_world_inverse_rotational_inertia(BodyId self) @cname("b3Body_GetWorldInverseRotationalInertia");
 
 // Get the center of mass position of the body in local space
-extern fn Vec3 get_local_center(BodyId body_id) @cname("b3Body_GetLocalCenter");
+extern fn Vec3 BodyId.get_local_center(BodyId self) @cname("b3Body_GetLocalCenter");
 
 // Get the center of mass position of the body in world space
-extern fn Pos get_world_center(BodyId body_id) @cname("b3Body_GetWorldCenter");
+extern fn Pos BodyId.get_world_center(BodyId self) @cname("b3Body_GetWorldCenter");
 
 // Override the body's mass properties. Normally this is computed automatically using the
 // shape geometry and density. This information is lost if a shape is added or removed or if the
 // body type changes.
-extern fn void set_mass_data(BodyId body_id, MassData mass_data) @cname("b3Body_SetMassData");
+extern fn void BodyId.set_mass_data(BodyId self, MassData mass_data) @cname("b3Body_SetMassData");
 
 // Get the mass data for a body
-extern fn MassData get_mass_data(BodyId body_id) @cname("b3Body_GetMassData");
+extern fn MassData BodyId.get_mass_data(BodyId self) @cname("b3Body_GetMassData");
 
 // This updates the mass properties to the sum of the mass properties of the shapes.
 // This normally does not need to be called unless you called SetMassData to override
 // the mass and you later want to reset the mass.
 // You may also use this when automatic mass computation has been disabled.
 // You should call this regardless of body type.
-extern fn void apply_mass_from_shapes(BodyId body_id) @cname("b3Body_ApplyMassFromShapes");
+extern fn void BodyId.apply_mass_from_shapes(BodyId self) @cname("b3Body_ApplyMassFromShapes");
 
 // Adjust the linear damping. Normally this is set in b3BodyDef before creation.
-extern fn void set_linear_damping(BodyId body_id, float linear_damping) @cname("b3Body_SetLinearDamping");
+extern fn void BodyId.set_linear_damping(BodyId self, float linear_damping) @cname("b3Body_SetLinearDamping");
 
 // Get the current linear damping.
-extern fn float get_linear_damping(BodyId body_id) @cname("b3Body_GetLinearDamping");
+extern fn float BodyId.get_linear_damping(BodyId self) @cname("b3Body_GetLinearDamping");
 
 // Adjust the angular damping. Normally this is set in b3BodyDef before creation.
-extern fn void set_angular_damping(BodyId body_id, float angular_damping) @cname("b3Body_SetAngularDamping");
+extern fn void BodyId.set_angular_damping(BodyId self, float angular_damping) @cname("b3Body_SetAngularDamping");
 
 // Get the current angular damping.
-extern fn float get_angular_damping(BodyId body_id) @cname("b3Body_GetAngularDamping");
+extern fn float BodyId.get_angular_damping(BodyId self) @cname("b3Body_GetAngularDamping");
 
 // Adjust the gravity scale. Normally this is set in b3BodyDef before creation.
 // @see b3BodyDef::gravityScale
-extern fn void set_gravity_scale(BodyId body_id, float gravity_scale) @cname("b3Body_SetGravityScale");
+extern fn void BodyId.set_gravity_scale(BodyId self, float gravity_scale) @cname("b3Body_SetGravityScale");
 
 // Get the current gravity scale
-extern fn float get_gravity_scale(BodyId body_id) @cname("b3Body_GetGravityScale");
+extern fn float BodyId.get_gravity_scale(BodyId self) @cname("b3Body_GetGravityScale");
 
 // @return true if this body is awake
-extern fn bool is_awake(BodyId body_id) @cname("b3Body_IsAwake");
+extern fn bool BodyId.is_awake(BodyId self) @cname("b3Body_IsAwake");
 
 // Wake a body from sleep. This wakes the entire island the body is touching.
 // @warning Putting a body to sleep will put the entire island of bodies touching this body to
 // sleep, which can be expensive and possibly unintuitive.
-extern fn void set_awake(BodyId body_id, bool awake) @cname("b3Body_SetAwake");
+extern fn void BodyId.set_awake(BodyId self, bool awake) @cname("b3Body_SetAwake");
 
 // Enable or disable sleeping for this body. If sleeping is disabled the body will wake.
-extern fn void enable_sleep(BodyId body_id, bool enable_sleep_) @cname("b3Body_EnableSleep");
+extern fn void BodyId.enable_sleep(BodyId self, bool enable_sleep) @cname("b3Body_EnableSleep");
 
 // Returns true if sleeping is enabled for this body
-extern fn bool is_sleep_enabled(BodyId body_id) @cname("b3Body_IsSleepEnabled");
+extern fn bool BodyId.is_sleep_enabled(BodyId self) @cname("b3Body_IsSleepEnabled");
 
 // Set the sleep threshold, usually in meters per second
-extern fn void set_sleep_threshold(BodyId body_id, float sleep_threshold) @cname("b3Body_SetSleepThreshold");
+extern fn void BodyId.set_sleep_threshold(BodyId self, float sleep_threshold) @cname("b3Body_SetSleepThreshold");
 
 // Get the sleep threshold, usually in meters per second.
-extern fn float get_sleep_threshold(BodyId body_id) @cname("b3Body_GetSleepThreshold");
+extern fn float BodyId.get_sleep_threshold(BodyId self) @cname("b3Body_GetSleepThreshold");
 
 // Set the continuous collision safety factor. Smaller is safer but can lead to hitching.
 // Recommended range [0.01, 0.5]. Non-dimensional.
-extern fn void set_safety_factor(BodyId body_id, float safety_factor) @cname("b3Body_SetSafetyFactor");
+extern fn void BodyId.set_safety_factor(BodyId self, float safety_factor) @cname("b3Body_SetSafetyFactor");
 
 // Get the continuous collision safety factor. Non-dimensional.
-extern fn float get_safety_factor(BodyId body_id) @cname("b3Body_GetSafetyFactor");
+extern fn float BodyId.get_safety_factor(BodyId self) @cname("b3Body_GetSafetyFactor");
 
 // Returns true if this body is enabled
-extern fn bool is_enabled(BodyId body_id) @cname("b3Body_IsEnabled");
+extern fn bool BodyId.is_enabled(BodyId self) @cname("b3Body_IsEnabled");
 
 // Disable a body by removing it completely from the simulation. This is expensive.
-extern fn void disable(BodyId body_id) @cname("b3Body_Disable");
+extern fn void BodyId.disable(BodyId self) @cname("b3Body_Disable");
 
 // Enable a body by adding it to the simulation. This is expensive.
-extern fn void enable(BodyId body_id) @cname("b3Body_Enable");
+extern fn void BodyId.enable(BodyId self) @cname("b3Body_Enable");
 
 // Fix the rotation of this body. Sets the angular velocity to zero.
-extern fn void set_fixed_rotation(BodyId body_id, bool flag) @cname("b3Body_SetFixedRotation");
+extern fn void BodyId.set_fixed_rotation(BodyId self, bool flag) @cname("b3Body_SetFixedRotation");
 
 // Does this body have fixed rotation?
-extern fn bool is_fixed_rotation(BodyId body_id) @cname("b3Body_IsFixedRotation");
+extern fn bool BodyId.is_fixed_rotation(BodyId self) @cname("b3Body_IsFixedRotation");
 
 // Set this body to be a bullet. A bullet does continuous collision detection
 // against dynamic bodies (but not other bullets).
-extern fn void set_bullet(BodyId body_id, bool flag) @cname("b3Body_SetBullet");
+extern fn void BodyId.set_bullet(BodyId self, bool flag) @cname("b3Body_SetBullet");
 
 // Is this body a bullet?
-extern fn bool is_bullet(BodyId body_id) @cname("b3Body_IsBullet");
+extern fn bool BodyId.is_bullet(BodyId self) @cname("b3Body_IsBullet");
 
 // Allow this body to rotate fast. Useful for axially symmetric bodies, such as vehicle wheels.
 // Normally rotation speed is clamped to improve CCD. However, this clamping is unnecessary for
 // bodies that only rotate fast around an axis of symmetry.
-extern fn void allow_fast_rotation(BodyId body_id, bool flag) @cname("b3Body_AllowFastRotation");
+extern fn void BodyId.allow_fast_rotation(BodyId self, bool flag) @cname("b3Body_AllowFastRotation");
 
 // Is this body allowed to rotate fast?
-extern fn bool is_fast_rotation_allowed(BodyId body_id) @cname("b3Body_IsFastRotationAllowed");
+extern fn bool BodyId.is_fast_rotation_allowed(BodyId self) @cname("b3Body_IsFastRotationAllowed");
 
 // Enable or disable contact recycling for this body. Contact recycling is a performance
 // optimization that reuses contact manifolds when bodies move slightly. Disabling it can avoid
 // ghost collisions on characters at the cost of higher per-step work. Existing contacts retain
 // their prior setting; only contacts created after this call see the new value.
 // @see b3BodyDef::enableContactRecycling
-extern fn void enable_contact_recycling(BodyId body_id, bool flag) @cname("b3Body_EnableContactRecycling");
+extern fn void BodyId.enable_contact_recycling(BodyId self, bool flag) @cname("b3Body_EnableContactRecycling");
 
 // Is contact recycling enabled on this body?
-extern fn bool is_contact_recycling_enabled(BodyId body_id) @cname("b3Body_IsContactRecyclingEnabled");
+extern fn bool BodyId.is_contact_recycling_enabled(BodyId self) @cname("b3Body_IsContactRecyclingEnabled");
 
 // Enable/disable hit events on all shapes
 // @see b3ShapeDef::enableHitEvents
-extern fn void enable_hit_events(BodyId body_id, bool flag) @cname("b3Body_EnableHitEvents");
+extern fn void BodyId.enable_hit_events(BodyId self, bool flag) @cname("b3Body_EnableHitEvents");
 
 // Get the world that owns this body
-extern fn WorldId get_world(BodyId body_id) @cname("b3Body_GetWorld");
+extern fn WorldId BodyId.get_world(BodyId self) @cname("b3Body_GetWorld");
 
 // Get the number of shapes on this body
-extern fn int get_shape_count(BodyId body_id) @cname("b3Body_GetShapeCount");
+extern fn int BodyId.get_shape_count(BodyId self) @cname("b3Body_GetShapeCount");
 
 // Get the shape ids for all shapes on this body, up to the provided capacity.
 // @returns the number of shape ids stored in the user array
-extern fn int get_shapes(BodyId body_id, ShapeId* shape_array, int capacity) @cname("b3Body_GetShapes");
+extern fn int BodyId.get_shapes(BodyId self, ShapeId* shape_array, int capacity) @cname("b3Body_GetShapes");
 
 // Get the number of joints on this body
-extern fn int get_joint_count(BodyId body_id) @cname("b3Body_GetJointCount");
+extern fn int BodyId.get_joint_count(BodyId self) @cname("b3Body_GetJointCount");
 
 // Get the joint ids for all joints on this body, up to the provided capacity
 // @returns the number of joint ids stored in the user array
-extern fn int get_joints(BodyId body_id, JointId* joint_array, int capacity) @cname("b3Body_GetJoints");
+extern fn int BodyId.get_joints(BodyId self, JointId* joint_array, int capacity) @cname("b3Body_GetJoints");
 
 // Get the maximum capacity required for retrieving all the touching contacts on a body
-extern fn int get_contact_capacity(BodyId body_id) @cname("b3Body_GetContactCapacity");
+extern fn int BodyId.get_contact_capacity(BodyId self) @cname("b3Body_GetContactCapacity");
 
 // Get the touching contact data for a body
-extern fn int get_contact_data(BodyId body_id, ContactData* contact_data, int capacity) @cname("b3Body_GetContactData");
+extern fn int BodyId.get_contact_data(BodyId self, ContactData* contact_data, int capacity) @cname("b3Body_GetContactData");
 
 // Get the current world AABB that contains all the attached shapes. Note that this may not
 // encompass the body origin. If there are no shapes attached then the returned AABB is empty and
 // centered on the body origin.
-extern fn Aabb compute_aabb(BodyId body_id) @cname("b3Body_ComputeAABB");
+extern fn Aabb BodyId.compute_aabb(BodyId self) @cname("b3Body_ComputeAABB");
 
 // The minimum distance from any shape to the shape centroid.
-extern fn float get_min_extent(BodyId body_id) @cname("b3Body_GetMinExtent");
+extern fn float BodyId.get_min_extent(BodyId self) @cname("b3Body_GetMinExtent");
 
 // The maximum extent vector from any point on the body shapes to the center of mass.
-extern fn Vec3 get_max_extent(BodyId body_id) @cname("b3Body_GetMaxExtent");
+extern fn Vec3 BodyId.get_max_extent(BodyId self) @cname("b3Body_GetMaxExtent");
 
 // The maximum extent vector from any point on the body shapes to the body origin. Conservative.
-extern fn Vec3 get_max_extent_origin(BodyId body_id) @cname("b3Body_GetMaxExtentOrigin");
+extern fn Vec3 BodyId.get_max_extent_origin(BodyId self) @cname("b3Body_GetMaxExtentOrigin");
 
 // Get the closest point on a body to a world target.
-extern fn float get_closest_point(BodyId body_id, Vec3* result, Vec3 target) @cname("b3Body_GetClosestPoint");
+extern fn float BodyId.get_closest_point(BodyId self, Vec3* result, Vec3 target) @cname("b3Body_GetClosestPoint");
 
 // Cast a ray at a specific body using a specified body transform.
 // Ignores back-side collision on meshes and height-fields.
-extern fn BodyCastResult cast_ray(BodyId body_id, Pos origin, Vec3 translation, QueryFilter filter, float max_fraction, WorldTransform body_transform) @cname("b3Body_CastRay");
+extern fn BodyCastResult BodyId.cast_ray(BodyId self, Pos origin, Vec3 translation, QueryFilter filter, float max_fraction, WorldTransform body_transform) @cname("b3Body_CastRay");
 
 // Cast a shape at a specific body using a specified body transform.
 // Ignores back-side collision on meshes and height-fields.
-extern fn BodyCastResult cast_shape(BodyId body_id, Pos origin, ShapeProxy* proxy, Vec3 translation, QueryFilter filter, float max_fraction, bool can_encroach, WorldTransform body_transform) @cname("b3Body_CastShape");
+extern fn BodyCastResult BodyId.cast_shape(BodyId self, Pos origin, ShapeProxy* proxy, Vec3 translation, QueryFilter filter, float max_fraction, bool can_encroach, WorldTransform body_transform) @cname("b3Body_CastShape");
 
 // Overlap a shape with a specific body using a specified body transform.
-extern fn bool overlap_shape(BodyId body_id, Pos origin, ShapeProxy* proxy, QueryFilter filter, WorldTransform body_transform) @cname("b3Body_OverlapShape");
+extern fn bool BodyId.overlap_shape(BodyId self, Pos origin, ShapeProxy* proxy, QueryFilter filter, WorldTransform body_transform) @cname("b3Body_OverlapShape");
 
 // Collide a character mover with a specific body using a specified body transform.
 // Only considers convex shapes on the body.
-extern fn int collide_mover(BodyId body_id, BodyPlaneResult* body_planes, int plane_capacity, Pos origin, Capsule* mover, QueryFilter filter, WorldTransform body_transform) @cname("b3Body_CollideMover");
+extern fn int BodyId.collide_mover(BodyId self, BodyPlaneResult* body_planes, int plane_capacity, Pos origin, Capsule* mover, QueryFilter filter, WorldTransform body_transform) @cname("b3Body_CollideMover");
 
 // Perform a time of impact between a character mover and a body using specified sweep transforms.
 // Initial overlap of any shape on the body is ignored. A non-overlapped shape can still be hit.
 // Only considers convex shapes on the body.
-extern fn BodyTOIResult time_of_impact_mover(BodyId body_id, Pos origin, Capsule* mover, Vec3 mover_translation, QueryFilter filter, WorldTransform body_transform1, WorldTransform body_transform2) @cname("b3Body_TimeOfImpactMover");
+extern fn BodyTOIResult BodyId.time_of_impact_mover(BodyId self, Pos origin, Capsule* mover, Vec3 mover_translation, QueryFilter filter, WorldTransform body_transform1, WorldTransform body_transform2) @cname("b3Body_TimeOfImpactMover");
+
+// ---- Layout checks: sizes and alignments measured from the C headers on this host
+
+$assert BodyType::size == 4 && BodyType::alignment == 4;
+$assert BodyDef::size == 112 && BodyDef::alignment == 8;
+
+module box3d::body @feat(!BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
+// Use this to initialize your body definition
+extern fn BodyDef default_def() @cname("b3DefaultBodyDef");
+
+// b3CreateBody; wrapped by create, which returns an Optional.
+extern fn BodyId c_create(WorldId world_id, BodyDef* def) @cname("b3CreateBody") @private;

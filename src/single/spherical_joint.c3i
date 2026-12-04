@@ -51,96 +51,103 @@ struct SphericalJointDef
 	Vec3 motor_velocity;
 }
 
+// ---- Joint id type
+
+
+// The id of a spherical joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef SphericalJointId = inline JointId;
+
 // ---- Functions
 
-// Use this to initialize your joint definition.
-extern fn SphericalJointDef default_spherical_joint_def() @cname("b3DefaultSphericalJointDef");
+// Enable/disable the spherical joint cone limit
+extern fn void SphericalJointId.enable_cone_limit(SphericalJointId self, bool enable_limit) @cname("b3SphericalJoint_EnableConeLimit");
 
-// Raw b3CreateSphericalJoint; box3d::create_spherical_joint wraps it in an Optional.
-extern fn JointId c_create_spherical_joint(WorldId world_id, SphericalJointDef* def) @cname("b3CreateSphericalJoint") @private;
+// Is the spherical joint cone limit enabled?
+extern fn bool SphericalJointId.is_cone_limit_enabled(SphericalJointId self) @cname("b3SphericalJoint_IsConeLimitEnabled");
+
+// Get the spherical joint cone limit in radians
+extern fn float SphericalJointId.get_cone_limit(SphericalJointId self) @cname("b3SphericalJoint_GetConeLimit");
+
+// Set the spherical joint limits in radians
+extern fn void SphericalJointId.set_cone_limit(SphericalJointId self, float angle_radians) @cname("b3SphericalJoint_SetConeLimit");
+
+// Get the spherical joint current cone angle in radians.
+extern fn float SphericalJointId.get_cone_angle(SphericalJointId self) @cname("b3SphericalJoint_GetConeAngle");
+
+// Enable/disable the spherical joint limit
+extern fn void SphericalJointId.enable_twist_limit(SphericalJointId self, bool enable_limit) @cname("b3SphericalJoint_EnableTwistLimit");
+
+// Is the spherical joint limit enabled?
+extern fn bool SphericalJointId.is_twist_limit_enabled(SphericalJointId self) @cname("b3SphericalJoint_IsTwistLimitEnabled");
+
+// Get the spherical joint lower limit in radians
+extern fn float SphericalJointId.get_lower_twist_limit(SphericalJointId self) @cname("b3SphericalJoint_GetLowerTwistLimit");
+
+// Get the spherical joint upper limit in radians
+extern fn float SphericalJointId.get_upper_twist_limit(SphericalJointId self) @cname("b3SphericalJoint_GetUpperTwistLimit");
+
+// Set the spherical joint limits in radians
+extern fn void SphericalJointId.set_twist_limits(SphericalJointId self, float lower_limit_radians, float upper_limit_radians) @cname("b3SphericalJoint_SetTwistLimits");
+
+// Get the spherical joint current twist angle in radians.
+extern fn float SphericalJointId.get_twist_angle(SphericalJointId self) @cname("b3SphericalJoint_GetTwistAngle");
+
+// Enable/disable the spherical joint spring
+extern fn void SphericalJointId.enable_spring(SphericalJointId self, bool enable_spring) @cname("b3SphericalJoint_EnableSpring");
+
+// Is the spherical angular spring enabled?
+extern fn bool SphericalJointId.is_spring_enabled(SphericalJointId self) @cname("b3SphericalJoint_IsSpringEnabled");
+
+// Set the spherical joint spring stiffness in Hertz
+extern fn void SphericalJointId.set_spring_hertz(SphericalJointId self, float hertz) @cname("b3SphericalJoint_SetSpringHertz");
+
+// Get the spherical joint spring stiffness in Hertz
+extern fn float SphericalJointId.get_spring_hertz(SphericalJointId self) @cname("b3SphericalJoint_GetSpringHertz");
+
+// Set the spherical joint spring damping ratio, non-dimensional
+extern fn void SphericalJointId.set_spring_damping_ratio(SphericalJointId self, float damping_ratio) @cname("b3SphericalJoint_SetSpringDampingRatio");
+
+// Get the spherical joint spring damping ratio, non-dimensional
+extern fn float SphericalJointId.get_spring_damping_ratio(SphericalJointId self) @cname("b3SphericalJoint_GetSpringDampingRatio");
+
+// Set the spherical joint spring target rotation
+extern fn void SphericalJointId.set_target_rotation(SphericalJointId self, Quat target_rotation) @cname("b3SphericalJoint_SetTargetRotation");
+
+// Get the spherical joint spring target rotation
+extern fn Quat SphericalJointId.get_target_rotation(SphericalJointId self) @cname("b3SphericalJoint_GetTargetRotation");
+
+// Enable/disable a spherical joint motor
+extern fn void SphericalJointId.enable_motor(SphericalJointId self, bool enable_motor) @cname("b3SphericalJoint_EnableMotor");
+
+// Is the spherical joint motor enabled?
+extern fn bool SphericalJointId.is_motor_enabled(SphericalJointId self) @cname("b3SphericalJoint_IsMotorEnabled");
+
+// Set the spherical joint motor velocity in radians per second.
+extern fn void SphericalJointId.set_motor_velocity(SphericalJointId self, Vec3 motor_velocity) @cname("b3SphericalJoint_SetMotorVelocity");
+
+// Get the spherical joint motor velocity in radians per second
+extern fn Vec3 SphericalJointId.get_motor_velocity(SphericalJointId self) @cname("b3SphericalJoint_GetMotorVelocity");
+
+// Get the spherical joint current motor torque, usually in newton-meters
+extern fn Vec3 SphericalJointId.get_motor_torque(SphericalJointId self) @cname("b3SphericalJoint_GetMotorTorque");
+
+// Set the spherical joint maximum motor torque, usually in newton-meters
+extern fn void SphericalJointId.set_max_motor_torque(SphericalJointId self, float torque) @cname("b3SphericalJoint_SetMaxMotorTorque");
+
+// Get the spherical joint maximum motor torque, usually in newton-meters
+extern fn float SphericalJointId.get_max_motor_torque(SphericalJointId self) @cname("b3SphericalJoint_GetMaxMotorTorque");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert SphericalJointDef::size == 184 && SphericalJointDef::alignment == 8;
 
-module box3d::spherical_joint @feat(!BOX3D_DOUBLE_PRECISION);
+module box3d::joint::spherical @feat(!BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Enable/disable the spherical joint cone limit
-extern fn void enable_cone_limit(JointId joint_id, bool enable_limit) @cname("b3SphericalJoint_EnableConeLimit");
+// Use this to initialize your joint definition.
+extern fn SphericalJointDef default_def() @cname("b3DefaultSphericalJointDef");
 
-// Is the spherical joint cone limit enabled?
-extern fn bool is_cone_limit_enabled(JointId joint_id) @cname("b3SphericalJoint_IsConeLimitEnabled");
-
-// Get the spherical joint cone limit in radians
-extern fn float get_cone_limit(JointId joint_id) @cname("b3SphericalJoint_GetConeLimit");
-
-// Set the spherical joint limits in radians
-extern fn void set_cone_limit(JointId joint_id, float angle_radians) @cname("b3SphericalJoint_SetConeLimit");
-
-// Get the spherical joint current cone angle in radians.
-extern fn float get_cone_angle(JointId joint_id) @cname("b3SphericalJoint_GetConeAngle");
-
-// Enable/disable the spherical joint limit
-extern fn void enable_twist_limit(JointId joint_id, bool enable_limit) @cname("b3SphericalJoint_EnableTwistLimit");
-
-// Is the spherical joint limit enabled?
-extern fn bool is_twist_limit_enabled(JointId joint_id) @cname("b3SphericalJoint_IsTwistLimitEnabled");
-
-// Get the spherical joint lower limit in radians
-extern fn float get_lower_twist_limit(JointId joint_id) @cname("b3SphericalJoint_GetLowerTwistLimit");
-
-// Get the spherical joint upper limit in radians
-extern fn float get_upper_twist_limit(JointId joint_id) @cname("b3SphericalJoint_GetUpperTwistLimit");
-
-// Set the spherical joint limits in radians
-extern fn void set_twist_limits(JointId joint_id, float lower_limit_radians, float upper_limit_radians) @cname("b3SphericalJoint_SetTwistLimits");
-
-// Get the spherical joint current twist angle in radians.
-extern fn float get_twist_angle(JointId joint_id) @cname("b3SphericalJoint_GetTwistAngle");
-
-// Enable/disable the spherical joint spring
-extern fn void enable_spring(JointId joint_id, bool enable_spring_) @cname("b3SphericalJoint_EnableSpring");
-
-// Is the spherical angular spring enabled?
-extern fn bool is_spring_enabled(JointId joint_id) @cname("b3SphericalJoint_IsSpringEnabled");
-
-// Set the spherical joint spring stiffness in Hertz
-extern fn void set_spring_hertz(JointId joint_id, float hertz) @cname("b3SphericalJoint_SetSpringHertz");
-
-// Get the spherical joint spring stiffness in Hertz
-extern fn float get_spring_hertz(JointId joint_id) @cname("b3SphericalJoint_GetSpringHertz");
-
-// Set the spherical joint spring damping ratio, non-dimensional
-extern fn void set_spring_damping_ratio(JointId joint_id, float damping_ratio) @cname("b3SphericalJoint_SetSpringDampingRatio");
-
-// Get the spherical joint spring damping ratio, non-dimensional
-extern fn float get_spring_damping_ratio(JointId joint_id) @cname("b3SphericalJoint_GetSpringDampingRatio");
-
-// Set the spherical joint spring target rotation
-extern fn void set_target_rotation(JointId joint_id, Quat target_rotation) @cname("b3SphericalJoint_SetTargetRotation");
-
-// Get the spherical joint spring target rotation
-extern fn Quat get_target_rotation(JointId joint_id) @cname("b3SphericalJoint_GetTargetRotation");
-
-// Enable/disable a spherical joint motor
-extern fn void enable_motor(JointId joint_id, bool enable_motor_) @cname("b3SphericalJoint_EnableMotor");
-
-// Is the spherical joint motor enabled?
-extern fn bool is_motor_enabled(JointId joint_id) @cname("b3SphericalJoint_IsMotorEnabled");
-
-// Set the spherical joint motor velocity in radians per second.
-extern fn void set_motor_velocity(JointId joint_id, Vec3 motor_velocity) @cname("b3SphericalJoint_SetMotorVelocity");
-
-// Get the spherical joint motor velocity in radians per second
-extern fn Vec3 get_motor_velocity(JointId joint_id) @cname("b3SphericalJoint_GetMotorVelocity");
-
-// Get the spherical joint current motor torque, usually in newton-meters
-extern fn Vec3 get_motor_torque(JointId joint_id) @cname("b3SphericalJoint_GetMotorTorque");
-
-// Set the spherical joint maximum motor torque, usually in newton-meters
-extern fn void set_max_motor_torque(JointId joint_id, float torque) @cname("b3SphericalJoint_SetMaxMotorTorque");
-
-// Get the spherical joint maximum motor torque, usually in newton-meters
-extern fn float get_max_motor_torque(JointId joint_id) @cname("b3SphericalJoint_GetMaxMotorTorque");
+// b3CreateSphericalJoint; wrapped by create, which returns an Optional.
+extern fn SphericalJointId c_create(WorldId world_id, SphericalJointDef* def) @cname("b3CreateSphericalJoint") @private;

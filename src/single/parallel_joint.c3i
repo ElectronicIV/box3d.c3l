@@ -22,36 +22,43 @@ struct ParallelJointDef
 	float max_torque;
 }
 
+// ---- Joint id type
+
+
+// The id of a parallel joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef ParallelJointId = inline JointId;
+
 // ---- Functions
 
-// Use this to initialize your joint definition
-extern fn ParallelJointDef default_parallel_joint_def() @cname("b3DefaultParallelJointDef");
+// Set the spring stiffness in Hertz
+extern fn void ParallelJointId.set_spring_hertz(ParallelJointId self, float hertz) @cname("b3ParallelJoint_SetSpringHertz");
 
-// Raw b3CreateParallelJoint; box3d::create_parallel_joint wraps it in an Optional.
-extern fn JointId c_create_parallel_joint(WorldId world_id, ParallelJointDef* def) @cname("b3CreateParallelJoint") @private;
+// Set the spring damping ratio, non-dimensional
+extern fn void ParallelJointId.set_spring_damping_ratio(ParallelJointId self, float damping_ratio) @cname("b3ParallelJoint_SetSpringDampingRatio");
+
+// Get the spring Hertz
+extern fn float ParallelJointId.get_spring_hertz(ParallelJointId self) @cname("b3ParallelJoint_GetSpringHertz");
+
+// Get the spring damping ratio
+extern fn float ParallelJointId.get_spring_damping_ratio(ParallelJointId self) @cname("b3ParallelJoint_GetSpringDampingRatio");
+
+// Set the maximum spring torque, usually in newton-meters
+extern fn void ParallelJointId.set_max_torque(ParallelJointId self, float force) @cname("b3ParallelJoint_SetMaxTorque");
+
+// Get the maximum spring torque, usually in newton-meters
+extern fn float ParallelJointId.get_max_torque(ParallelJointId self) @cname("b3ParallelJoint_GetMaxTorque");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert ParallelJointDef::size == 128 && ParallelJointDef::alignment == 8;
 
-module box3d::parallel_joint @feat(!BOX3D_DOUBLE_PRECISION);
+module box3d::joint::parallel @feat(!BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Set the spring stiffness in Hertz
-extern fn void set_spring_hertz(JointId joint_id, float hertz) @cname("b3ParallelJoint_SetSpringHertz");
+// Use this to initialize your joint definition
+extern fn ParallelJointDef default_def() @cname("b3DefaultParallelJointDef");
 
-// Set the spring damping ratio, non-dimensional
-extern fn void set_spring_damping_ratio(JointId joint_id, float damping_ratio) @cname("b3ParallelJoint_SetSpringDampingRatio");
-
-// Get the spring Hertz
-extern fn float get_spring_hertz(JointId joint_id) @cname("b3ParallelJoint_GetSpringHertz");
-
-// Get the spring damping ratio
-extern fn float get_spring_damping_ratio(JointId joint_id) @cname("b3ParallelJoint_GetSpringDampingRatio");
-
-// Set the maximum spring torque, usually in newton-meters
-extern fn void set_max_torque(JointId joint_id, float force) @cname("b3ParallelJoint_SetMaxTorque");
-
-// Get the maximum spring torque, usually in newton-meters
-extern fn float get_max_torque(JointId joint_id) @cname("b3ParallelJoint_GetMaxTorque");
+// b3CreateParallelJoint; wrapped by create, which returns an Optional.
+extern fn ParallelJointId c_create(WorldId world_id, ParallelJointDef* def) @cname("b3CreateParallelJoint") @private;

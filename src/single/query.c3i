@@ -406,13 +406,13 @@ extern fn bool is_valid_ray(RayCastInput* input) @cname("b3IsValidRay");
 extern fn bool overlap_capsule(Capsule* shape, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapCapsule");
 
 // Overlap shape versus compound
-extern fn bool overlap_compound(CompoundData* shape, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapCompound");
+extern fn bool CompoundData.overlap(CompoundData* self, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapCompound");
 
 // Overlap shape versus height field
-extern fn bool overlap_height_field(HeightFieldData* shape, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapHeightField");
+extern fn bool HeightFieldData.overlap(HeightFieldData* self, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapHeightField");
 
 // Overlap shape versus hull
-extern fn bool overlap_hull(HullData* shape, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapHull");
+extern fn bool HullData.overlap(HullData* self, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapHull");
 
 // Overlap shape versus mesh
 extern fn bool overlap_mesh(Mesh* shape, Transform shape_transform, ShapeProxy* proxy) @cname("b3OverlapMesh");
@@ -434,17 +434,17 @@ extern fn CastOutput ray_cast_capsule(Capsule* shape, RayCastInput* input) @cnam
 
 // Ray cast versus compound in local space. A zero length ray is a point query. Initial overlap
 // with a child reports a hit at the ray origin with zero fraction and zero normal.
-extern fn CastOutput ray_cast_compound(CompoundData* shape, RayCastInput* input) @cname("b3RayCastCompound");
+extern fn CastOutput CompoundData.ray_cast(CompoundData* self, RayCastInput* input) @cname("b3RayCastCompound");
 
 // Ray cast versus hull shape in local space. A zero length ray is a point query. Initial overlap
 // reports a hit at the ray origin with zero fraction and zero normal.
-extern fn CastOutput ray_cast_hull(HullData* shape, RayCastInput* input) @cname("b3RayCastHull");
+extern fn CastOutput HullData.ray_cast(HullData* self, RayCastInput* input) @cname("b3RayCastHull");
 
 // Ray cast versus mesh in local space. A thin surface with no interior, so there is no overlap case.
 extern fn CastOutput ray_cast_mesh(Mesh* shape, RayCastInput* input) @cname("b3RayCastMesh");
 
 // Ray cast versus height field in local space. A thin surface with no interior, so there is no overlap case.
-extern fn CastOutput ray_cast_height_field(HeightFieldData* shape, RayCastInput* input) @cname("b3RayCastHeightField");
+extern fn CastOutput HeightFieldData.ray_cast(HeightFieldData* self, RayCastInput* input) @cname("b3RayCastHeightField");
 
 // Shape cast versus a sphere. Initial overlap is treated as a miss.
 extern fn CastOutput shape_cast_sphere(Sphere* shape, ShapeCastInput* input) @cname("b3ShapeCastSphere");
@@ -453,16 +453,16 @@ extern fn CastOutput shape_cast_sphere(Sphere* shape, ShapeCastInput* input) @cn
 extern fn CastOutput shape_cast_capsule(Capsule* shape, ShapeCastInput* input) @cname("b3ShapeCastCapsule");
 
 // Shape cast versus compound. Initial overlap is treated as a miss.
-extern fn CastOutput shape_cast_compound(CompoundData* shape, ShapeCastInput* input) @cname("b3ShapeCastCompound");
+extern fn CastOutput CompoundData.shape_cast(CompoundData* self, ShapeCastInput* input) @cname("b3ShapeCastCompound");
 
 // Shape cast versus a hull. Initial overlap is treated as a miss.
-extern fn CastOutput shape_cast_hull(HullData* shape, ShapeCastInput* input) @cname("b3ShapeCastHull");
+extern fn CastOutput HullData.shape_cast(HullData* self, ShapeCastInput* input) @cname("b3ShapeCastHull");
 
 // Shape cast versus a mesh. Initial overlap is treated as a miss.
 extern fn CastOutput shape_cast_mesh(Mesh* shape, ShapeCastInput* input) @cname("b3ShapeCastMesh");
 
 // Shape cast versus a height field. Initial overlap is treated as a miss.
-extern fn CastOutput shape_cast_height_field(HeightFieldData* shape, ShapeCastInput* input) @cname("b3ShapeCastHeightField");
+extern fn CastOutput HeightFieldData.shape_cast(HeightFieldData* self, ShapeCastInput* input) @cname("b3ShapeCastHeightField");
 
 // Query a mesh for triangles overlapping a bounding box in local space. May have false positives. Useful for debug
 // draw.
@@ -478,7 +478,7 @@ extern fn void query_mesh(Mesh* mesh, Aabb bounds, MeshQueryFcn fcn, void* conte
 // @param bounds the bounding box in local space
 // @param fcn a user function to collect triangles
 // @param context the context sent to the user function.
-extern fn void query_height_field(HeightFieldData* height_field, Aabb bounds, MeshQueryFcn fcn, void* context) @cname("b3QueryHeightField");
+extern fn void HeightFieldData.query(HeightFieldData* self, Aabb bounds, MeshQueryFcn fcn, void* context) @cname("b3QueryHeightField");
 
 // Compute the closest points between two shapes represented as point clouds.
 // b3SimplexCache cache is input/output. On the first call set b3SimplexCache.count to zero.

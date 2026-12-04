@@ -27,7 +27,7 @@ extern fn MassData compute_sphere_mass(Sphere* shape, float density) @cname("b3C
 extern fn MassData compute_capsule_mass(Capsule* shape, float density) @cname("b3ComputeCapsuleMass");
 
 // Compute mass properties of a hull
-extern fn MassData compute_hull_mass(HullData* shape, float density) @cname("b3ComputeHullMass");
+extern fn MassData HullData.compute_mass(HullData* self, float density) @cname("b3ComputeHullMass");
 
 // Compute the bounding box of a transformed sphere
 extern fn Aabb compute_sphere_aabb(Sphere* shape, Transform transform) @cname("b3ComputeSphereAABB");
@@ -36,16 +36,16 @@ extern fn Aabb compute_sphere_aabb(Sphere* shape, Transform transform) @cname("b
 extern fn Aabb compute_capsule_aabb(Capsule* shape, Transform transform) @cname("b3ComputeCapsuleAABB");
 
 // Compute the bounding box of a transformed hull
-extern fn Aabb compute_hull_aabb(HullData* shape, Transform transform) @cname("b3ComputeHullAABB");
+extern fn Aabb HullData.compute_aabb(HullData* self, Transform transform) @cname("b3ComputeHullAABB");
 
 // Compute the bounding box of a transformed mesh. Scale may be non-uniform and have negative components.
-extern fn Aabb compute_mesh_aabb(MeshData* shape, Transform transform, Vec3 scale) @cname("b3ComputeMeshAABB");
+extern fn Aabb MeshData.compute_aabb(MeshData* self, Transform transform, Vec3 scale) @cname("b3ComputeMeshAABB");
 
 // Compute the bounding box of a transformed height-field
-extern fn Aabb compute_height_field_aabb(HeightFieldData* shape, Transform transform) @cname("b3ComputeHeightFieldAABB");
+extern fn Aabb HeightFieldData.compute_aabb(HeightFieldData* self, Transform transform) @cname("b3ComputeHeightFieldAABB");
 
 // Compute the bounding box of a compound
-extern fn Aabb compute_compound_aabb(CompoundData* shape, Transform transform) @cname("b3ComputeCompoundAABB");
+extern fn Aabb CompoundData.compute_aabb(CompoundData* self, Transform transform) @cname("b3ComputeCompoundAABB");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

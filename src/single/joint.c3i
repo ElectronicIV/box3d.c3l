@@ -70,93 +70,89 @@ struct JointDef
 // ---- Functions
 
 // Destroy a joint
-extern fn void destroy_joint(JointId joint_id, bool wake_attached) @cname("b3DestroyJoint");
-
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
-
-$assert JointType::size == 4 && JointType::alignment == 4;
-$assert JointDef::size == 112 && JointDef::alignment == 8;
-
-module box3d::joint @feat(!BOX3D_DOUBLE_PRECISION);
-
-// ---- Functions
+extern fn void JointId.destroy(JointId self, bool wake_attached) @cname("b3DestroyJoint");
 
 // Joint identifier validation. Provides validation for up to 64K allocations.
-extern fn bool is_valid(JointId id) @cname("b3Joint_IsValid");
+extern fn bool JointId.is_valid(JointId self) @cname("b3Joint_IsValid");
 
 // Get the joint type
-extern fn JointType get_type(JointId joint_id) @cname("b3Joint_GetType");
+extern fn JointType JointId.get_type(JointId self) @cname("b3Joint_GetType");
 
 // Get body A id on a joint
-extern fn BodyId get_body_a(JointId joint_id) @cname("b3Joint_GetBodyA");
+extern fn BodyId JointId.get_body_a(JointId self) @cname("b3Joint_GetBodyA");
 
 // Get body B id on a joint
-extern fn BodyId get_body_b(JointId joint_id) @cname("b3Joint_GetBodyB");
+extern fn BodyId JointId.get_body_b(JointId self) @cname("b3Joint_GetBodyB");
 
 // Get the world that owns this joint
-extern fn WorldId get_world(JointId joint_id) @cname("b3Joint_GetWorld");
+extern fn WorldId JointId.get_world(JointId self) @cname("b3Joint_GetWorld");
 
 // Set the local frame on bodyA
-extern fn void set_local_frame_a(JointId joint_id, Transform local_frame) @cname("b3Joint_SetLocalFrameA");
+extern fn void JointId.set_local_frame_a(JointId self, Transform local_frame) @cname("b3Joint_SetLocalFrameA");
 
 // Get the local frame on bodyA
-extern fn Transform get_local_frame_a(JointId joint_id) @cname("b3Joint_GetLocalFrameA");
+extern fn Transform JointId.get_local_frame_a(JointId self) @cname("b3Joint_GetLocalFrameA");
 
 // Set the local frame on bodyB
-extern fn void set_local_frame_b(JointId joint_id, Transform local_frame) @cname("b3Joint_SetLocalFrameB");
+extern fn void JointId.set_local_frame_b(JointId self, Transform local_frame) @cname("b3Joint_SetLocalFrameB");
 
 // Get the local frame on bodyB
-extern fn Transform get_local_frame_b(JointId joint_id) @cname("b3Joint_GetLocalFrameB");
+extern fn Transform JointId.get_local_frame_b(JointId self) @cname("b3Joint_GetLocalFrameB");
 
 // Toggle collision between connected bodies
-extern fn void set_collide_connected(JointId joint_id, bool should_collide) @cname("b3Joint_SetCollideConnected");
+extern fn void JointId.set_collide_connected(JointId self, bool should_collide) @cname("b3Joint_SetCollideConnected");
 
 // Is collision allowed between connected bodies?
-extern fn bool get_collide_connected(JointId joint_id) @cname("b3Joint_GetCollideConnected");
+extern fn bool JointId.get_collide_connected(JointId self) @cname("b3Joint_GetCollideConnected");
 
 // Set the user data on a joint
-extern fn void set_user_data(JointId joint_id, void* user_data) @cname("b3Joint_SetUserData");
+extern fn void JointId.set_user_data(JointId self, void* user_data) @cname("b3Joint_SetUserData");
 
 // Get the user data on a joint
-extern fn void* get_user_data(JointId joint_id) @cname("b3Joint_GetUserData");
+extern fn void* JointId.get_user_data(JointId self) @cname("b3Joint_GetUserData");
 
 // Wake the bodies connect to this joint
-extern fn void wake_bodies(JointId joint_id) @cname("b3Joint_WakeBodies");
+extern fn void JointId.wake_bodies(JointId self) @cname("b3Joint_WakeBodies");
 
 // Is the joint awake? If true then an attached body is awake.
-extern fn bool is_awake(JointId joint_id) @cname("b3Joint_IsAwake");
+extern fn bool JointId.is_awake(JointId self) @cname("b3Joint_IsAwake");
 
 // Get the current constraint force for this joint
-extern fn Vec3 get_constraint_force(JointId joint_id) @cname("b3Joint_GetConstraintForce");
+extern fn Vec3 JointId.get_constraint_force(JointId self) @cname("b3Joint_GetConstraintForce");
 
 // Get the current constraint torque for this joint
-extern fn Vec3 get_constraint_torque(JointId joint_id) @cname("b3Joint_GetConstraintTorque");
+extern fn Vec3 JointId.get_constraint_torque(JointId self) @cname("b3Joint_GetConstraintTorque");
 
 // Get the current linear separation error for this joint. Does not consider admissible movement.
 // Usually in meters.
-extern fn float get_linear_separation(JointId joint_id) @cname("b3Joint_GetLinearSeparation");
+extern fn float JointId.get_linear_separation(JointId self) @cname("b3Joint_GetLinearSeparation");
 
 // Get the current angular separation error for this joint. Does not consider admissible movement.
 // Usually in radians.
-extern fn float get_angular_separation(JointId joint_id) @cname("b3Joint_GetAngularSeparation");
+extern fn float JointId.get_angular_separation(JointId self) @cname("b3Joint_GetAngularSeparation");
 
 // Set the joint constraint tuning. Advanced feature.
 // @param jointId the joint
 // @param hertz the stiffness in Hertz (cycles per second)
 // @param dampingRatio the non-dimensional damping ratio (one for critical damping)
-extern fn void set_constraint_tuning(JointId joint_id, float hertz, float damping_ratio) @cname("b3Joint_SetConstraintTuning");
+extern fn void JointId.set_constraint_tuning(JointId self, float hertz, float damping_ratio) @cname("b3Joint_SetConstraintTuning");
 
 // Get the joint constraint tuning. Advanced feature.
-extern fn void get_constraint_tuning(JointId joint_id, float* hertz, float* damping_ratio) @cname("b3Joint_GetConstraintTuning");
+extern fn void JointId.get_constraint_tuning(JointId self, float* hertz, float* damping_ratio) @cname("b3Joint_GetConstraintTuning");
 
 // Set the force threshold for joint events (Newtons)
-extern fn void set_force_threshold(JointId joint_id, float threshold) @cname("b3Joint_SetForceThreshold");
+extern fn void JointId.set_force_threshold(JointId self, float threshold) @cname("b3Joint_SetForceThreshold");
 
 // Get the force threshold for joint events (Newtons)
-extern fn float get_force_threshold(JointId joint_id) @cname("b3Joint_GetForceThreshold");
+extern fn float JointId.get_force_threshold(JointId self) @cname("b3Joint_GetForceThreshold");
 
 // Set the torque threshold for joint events (N-m)
-extern fn void set_torque_threshold(JointId joint_id, float threshold) @cname("b3Joint_SetTorqueThreshold");
+extern fn void JointId.set_torque_threshold(JointId self, float threshold) @cname("b3Joint_SetTorqueThreshold");
 
 // Get the torque threshold for joint events (N-m)
-extern fn float get_torque_threshold(JointId joint_id) @cname("b3Joint_GetTorqueThreshold");
+extern fn float JointId.get_torque_threshold(JointId self) @cname("b3Joint_GetTorqueThreshold");
+
+// ---- Layout checks: sizes and alignments measured from the C headers on this host
+
+$assert JointType::size == 4 && JointType::alignment == 4;
+$assert JointDef::size == 112 && JointDef::alignment == 8;

@@ -193,29 +193,8 @@ struct Mesh
 
 // ---- Functions
 
-// Raw b3CreateGridMesh; box3d::create_grid_mesh wraps it in an Optional.
-extern fn MeshData* c_create_grid_mesh(int x_count, int z_count, float cell_width, int material_count, bool identify_edges) @cname("b3CreateGridMesh") @private;
-
-// Raw b3CreateWaveMesh; box3d::create_wave_mesh wraps it in an Optional.
-extern fn MeshData* c_create_wave_mesh(int x_count, int z_count, float cell_width, float amplitude, float row_frequency, float column_frequency) @cname("b3CreateWaveMesh") @private;
-
-// Raw b3CreateTorusMesh; box3d::create_torus_mesh wraps it in an Optional.
-extern fn MeshData* c_create_torus_mesh(int radial_resolution, int tubular_resolution, float radius, float thickness) @cname("b3CreateTorusMesh") @private;
-
-// Raw b3CreateBoxMesh; box3d::create_box_mesh wraps it in an Optional.
-extern fn MeshData* c_create_box_mesh(Vec3 center, Vec3 extent, bool identify_edges) @cname("b3CreateBoxMesh") @private;
-
-// Raw b3CreateHollowBoxMesh; box3d::create_hollow_box_mesh wraps it in an Optional.
-extern fn MeshData* c_create_hollow_box_mesh(Vec3 center, Vec3 extent) @cname("b3CreateHollowBoxMesh") @private;
-
-// Raw b3CreatePlatformMesh; box3d::create_platform_mesh wraps it in an Optional.
-extern fn MeshData* c_create_platform_mesh(Vec3 center, float height, float top_width, float bottom_width) @cname("b3CreatePlatformMesh") @private;
-
-// Raw b3CreateMesh; box3d::create_mesh wraps it in an Optional.
-extern fn MeshData* c_create_mesh(MeshDef* def, int* degenerate_triangle_indices, int degenerate_capacity) @cname("b3CreateMesh") @private;
-
 // Destroy a mesh.
-extern fn void destroy_mesh(MeshData* mesh) @cname("b3DestroyMesh");
+extern fn void MeshData.destroy(MeshData* self) @cname("b3DestroyMesh");
 
 // Get the height of the mesh BVH.
 extern fn int get_height(MeshData* mesh) @cname("b3GetHeight");
@@ -229,3 +208,28 @@ $assert MeshVertexFlags::size == 4 && MeshVertexFlags::alignment == 4;
 $assert MeshNode::size == 32 && MeshNode::alignment == 4;
 $assert MeshData::size == 104 && MeshData::alignment == 8;
 $assert Mesh::size == 24 && Mesh::alignment == 8;
+
+module box3d::mesh @feat(!BOX3D_DOUBLE_PRECISION);
+
+// ---- Functions
+
+// b3CreateGridMesh; wrapped by create_grid, which returns an Optional.
+extern fn MeshData* c_create_grid(int x_count, int z_count, float cell_width, int material_count, bool identify_edges) @cname("b3CreateGridMesh") @private;
+
+// b3CreateWaveMesh; wrapped by create_wave, which returns an Optional.
+extern fn MeshData* c_create_wave(int x_count, int z_count, float cell_width, float amplitude, float row_frequency, float column_frequency) @cname("b3CreateWaveMesh") @private;
+
+// b3CreateTorusMesh; wrapped by create_torus, which returns an Optional.
+extern fn MeshData* c_create_torus(int radial_resolution, int tubular_resolution, float radius, float thickness) @cname("b3CreateTorusMesh") @private;
+
+// b3CreateBoxMesh; wrapped by create_box, which returns an Optional.
+extern fn MeshData* c_create_box(Vec3 center, Vec3 extent, bool identify_edges) @cname("b3CreateBoxMesh") @private;
+
+// b3CreateHollowBoxMesh; wrapped by create_hollow_box, which returns an Optional.
+extern fn MeshData* c_create_hollow_box(Vec3 center, Vec3 extent) @cname("b3CreateHollowBoxMesh") @private;
+
+// b3CreatePlatformMesh; wrapped by create_platform, which returns an Optional.
+extern fn MeshData* c_create_platform(Vec3 center, float height, float top_width, float bottom_width) @cname("b3CreatePlatformMesh") @private;
+
+// b3CreateMesh; wrapped by create, which returns an Optional.
+extern fn MeshData* c_create(MeshDef* def, int* degenerate_triangle_indices, int degenerate_capacity) @cname("b3CreateMesh") @private;

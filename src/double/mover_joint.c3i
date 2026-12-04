@@ -19,30 +19,37 @@ struct MoverJointDef
 	float max_force;
 }
 
+// ---- Joint id type
+
+
+// The id of a mover joint: has its methods, and converts to JointId
+// implicitly. A JointId converts to it only with an explicit cast.
+typedef MoverJointId = inline JointId;
+
 // ---- Functions
 
-// Use this to initialize your joint definition
-extern fn MoverJointDef default_mover_joint_def() @cname("b3DefaultMoverJointDef");
+// Set the desired relative linear velocity, usually in meters per second.
+extern fn void MoverJointId.set_linear_velocity(MoverJointId self, Vec3 velocity) @cname("b3MoverJoint_SetLinearVelocity");
 
-// Raw b3CreateMoverJoint; box3d::create_mover_joint wraps it in an Optional.
-extern fn JointId c_create_mover_joint(WorldId world_id, MoverJointDef* def) @cname("b3CreateMoverJoint") @private;
+// Get the desired relative linear velocity, usually in meters per second.
+extern fn Vec3 MoverJointId.get_linear_velocity(MoverJointId self) @cname("b3MoverJoint_GetLinearVelocity");
+
+// Set the joint maximum force, usually in newtons.
+extern fn void MoverJointId.set_max_velocity_force(MoverJointId self, float max_force) @cname("b3MoverJoint_SetMaxVelocityForce");
+
+// Get the joint maximum force, usually in newtons.
+extern fn float MoverJointId.get_max_velocity_force(MoverJointId self) @cname("b3MoverJoint_GetMaxVelocityForce");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert MoverJointDef::size == 128 && MoverJointDef::alignment == 8;
 
-module box3d::mover_joint @feat(BOX3D_DOUBLE_PRECISION);
+module box3d::joint::mover @feat(BOX3D_DOUBLE_PRECISION);
 
 // ---- Functions
 
-// Set the desired relative linear velocity, usually in meters per second.
-extern fn void set_linear_velocity(JointId joint_id, Vec3 velocity) @cname("b3MoverJoint_SetLinearVelocity");
+// Use this to initialize your joint definition
+extern fn MoverJointDef default_def() @cname("b3DefaultMoverJointDef");
 
-// Get the desired relative linear velocity, usually in meters per second.
-extern fn Vec3 get_linear_velocity(JointId joint_id) @cname("b3MoverJoint_GetLinearVelocity");
-
-// Set the joint maximum force, usually in newtons.
-extern fn void set_max_velocity_force(JointId joint_id, float max_force) @cname("b3MoverJoint_SetMaxVelocityForce");
-
-// Get the joint maximum force, usually in newtons.
-extern fn float get_max_velocity_force(JointId joint_id) @cname("b3MoverJoint_GetMaxVelocityForce");
+// b3CreateMoverJoint; wrapped by create, which returns an Optional.
+extern fn MoverJointId c_create(WorldId world_id, MoverJointDef* def) @cname("b3CreateMoverJoint") @private;
