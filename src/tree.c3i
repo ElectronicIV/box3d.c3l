@@ -239,7 +239,7 @@ extern fn void DynamicTree.save(DynamicTree* self, ZString file_name) @cname("b3
 
 $assert TreeNode::size == 32 && TreeNode::alignment == 4;
 $assert TreeProxy::size == 24 && TreeProxy::alignment == 8;
-$assert DynamicTree::size == 112 && DynamicTree::alignment == 8;
+$assert DynamicTree::size == (usz::size == 8 ? 112 : 80) && DynamicTree::alignment == 8;
 $assert TreeStats::size == 8 && TreeStats::alignment == 4;
 
 module box3d::dynamic_tree;

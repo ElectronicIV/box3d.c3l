@@ -329,7 +329,7 @@ extern fn float WheelJointId.get_steering_torque(WheelJointId self) @cname("b3Wh
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert WheelJointDef::size == 184 && WheelJointDef::alignment == 8;
+$assert WheelJointDef::size == (usz::size == 8 ? 184 : 172) && WheelJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::wheel;
 

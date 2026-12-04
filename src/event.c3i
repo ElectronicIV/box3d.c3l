@@ -230,14 +230,14 @@ struct ContactData
 
 $assert SensorBeginTouchEvent::size == 16 && SensorBeginTouchEvent::alignment == 4;
 $assert SensorEndTouchEvent::size == 16 && SensorEndTouchEvent::alignment == 4;
-$assert SensorEvents::size == 24 && SensorEvents::alignment == 8;
+$assert SensorEvents::size == (usz::size == 8 ? 24 : 16) && SensorEvents::alignment == (usz::size == 8 ? 8 : 4);
 $assert ContactBeginTouchEvent::size == 28 && ContactBeginTouchEvent::alignment == 4;
 $assert ContactEndTouchEvent::size == 28 && ContactEndTouchEvent::alignment == 4;
-$assert ContactEvents::size == 40 && ContactEvents::alignment == 8;
-$assert BodyEvents::size == 16 && BodyEvents::alignment == 8;
-$assert JointEvent::size == 16 && JointEvent::alignment == 8;
-$assert JointEvents::size == 16 && JointEvents::alignment == 8;
-$assert ContactData::size == 48 && ContactData::alignment == 8;
+$assert ContactEvents::size == (usz::size == 8 ? 40 : 24) && ContactEvents::alignment == (usz::size == 8 ? 8 : 4);
+$assert BodyEvents::size == (usz::size == 8 ? 16 : 8) && BodyEvents::alignment == (usz::size == 8 ? 8 : 4);
+$assert JointEvent::size == (usz::size == 8 ? 16 : 12) && JointEvent::alignment == (usz::size == 8 ? 8 : 4);
+$assert JointEvents::size == (usz::size == 8 ? 16 : 8) && JointEvents::alignment == (usz::size == 8 ? 8 : 4);
+$assert ContactData::size == (usz::size == 8 ? 48 : 36) && ContactData::alignment == (usz::size == 8 ? 8 : 4);
 
 // Single precision only (the default).
 module box3d @feat(!BOX3D_DOUBLE_PRECISION);
@@ -245,7 +245,7 @@ module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert ContactHitEvent::size == 72 && ContactHitEvent::alignment == 8;
-$assert BodyMoveEvent::size == 48 && BodyMoveEvent::alignment == 8;
+$assert BodyMoveEvent::size == (usz::size == 8 ? 48 : 44) && BodyMoveEvent::alignment == (usz::size == 8 ? 8 : 4);
 
 // Double precision only: the BOX3D_DOUBLE_PRECISION feature.
 module box3d @feat(BOX3D_DOUBLE_PRECISION);

@@ -192,7 +192,7 @@ extern fn float MotorJointId.get_max_spring_torque(MotorJointId self) @cname("b3
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert MotorJointDef::size == 168 && MotorJointDef::alignment == 8;
+$assert MotorJointDef::size == (usz::size == 8 ? 168 : 160) && MotorJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::motor;
 

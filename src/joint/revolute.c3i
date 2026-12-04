@@ -219,7 +219,7 @@ extern fn float RevoluteJointId.get_max_motor_torque(RevoluteJointId self) @cnam
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert RevoluteJointDef::size == 160 && RevoluteJointDef::alignment == 8;
+$assert RevoluteJointDef::size == (usz::size == 8 ? 160 : 148) && RevoluteJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::revolute;
 

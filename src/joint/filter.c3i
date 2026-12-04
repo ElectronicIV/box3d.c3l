@@ -20,7 +20,7 @@ typedef FilterJointId = inline JointId;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert FilterJointDef::size == 112 && FilterJointDef::alignment == 8;
+$assert FilterJointDef::size == (usz::size == 8 ? 112 : 104) && FilterJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::filter;
 

@@ -676,11 +676,11 @@ module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert BodyDef::size == 112 && BodyDef::alignment == 8;
+$assert BodyDef::size == (usz::size == 8 ? 112 : 96) && BodyDef::alignment == (usz::size == 8 ? 8 : 4);
 
 // Double precision only: the BOX3D_DOUBLE_PRECISION feature.
 module box3d @feat(BOX3D_DOUBLE_PRECISION);
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert BodyDef::size == 128 && BodyDef::alignment == 8;
+$assert BodyDef::size == (usz::size == 8 ? 128 : 112) && BodyDef::alignment == 8;

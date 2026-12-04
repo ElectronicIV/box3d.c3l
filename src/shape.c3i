@@ -510,7 +510,7 @@ extern fn void ShapeId.apply_wind(ShapeId self, Vec3 wind, float drag, float lif
 $assert Filter::size == 24 && Filter::alignment == 8;
 $assert SurfaceMaterial::size == 40 && SurfaceMaterial::alignment == 8;
 $assert ShapeType::size == 4 && ShapeType::alignment == 4;
-$assert ShapeDef::size == 120 && ShapeDef::alignment == 8;
+$assert ShapeDef::size == (usz::size == 8 ? 120 : 104) && ShapeDef::alignment == 8;
 
 module box3d::shape;
 

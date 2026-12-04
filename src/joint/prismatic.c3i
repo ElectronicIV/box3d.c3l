@@ -211,7 +211,7 @@ extern fn float PrismaticJointId.get_speed(PrismaticJointId self) @cname("b3Pris
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert PrismaticJointDef::size == 152 && PrismaticJointDef::alignment == 8;
+$assert PrismaticJointDef::size == (usz::size == 8 ? 152 : 144) && PrismaticJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::prismatic;
 

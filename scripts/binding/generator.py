@@ -34,6 +34,7 @@ from .tables import (
     DEFAULTS,
     EXTRA_MACROS,
     FAULTS,
+    LAYOUT_TARGETS,
     MATH_CONST_PREFIXES,
     MATH_FILES,
     MATH_METHODS,
@@ -388,37 +389,52 @@ class Generator(Declarations, Functions, Conveniences):
         self.value_formats()
         self.struct_slices()
 
-        for name, s, a, place in self.measure_sizes():
+        for name, layouts, place in self.measure_sizes():
+            (s64, a64), (s32, a32) = layouts[8], layouts[4]
+            size = s64 if s64 == s32 else f"(usz::size == 8 ? {s64} : {s32})"
+            align = a64 if a64 == a32 else f"(usz::size == 8 ? {a64} : {a32})"
             self.section("asserts", *place).append(
-                f"$assert {name}::size == {s} && {name}::alignment == {a};"
+                f"$assert {name}::size == {size} && {name}::alignment == {align};"
             )
         return self.sections
 
     def measure_sizes(self):
-        probe = Path(self.tmp) / "size_probe.c"
-        lines = ["#include <stdio.h>", '#include "box3d/box3d.h"', "int main(void) {"]
-        for c3, ct, _ in self.size_checks:
-            lines.append(
-                f'\tprintf("%s %zu %zu\\n", "{c3}", sizeof({ct}), _Alignof({ct}));'
-            )
-        lines.append("\treturn 0;\n}")
-        probe.write_text("\n".join(lines) + "\n")
-        exe = Path(self.tmp) / "size_probe"
-        subprocess.run(
-            [
-                "clang",
-                *self.cflags,
-                str(probe),
-                "-o",
-                str(exe),
-            ],
-            check=True,
+        """[(C3 name, {pointer size: (size, alignment)}, place)] for every struct, laid out by
+        clang for each of LAYOUT_TARGETS. Nothing runs on the target: the sizes are read from the
+        LLVM IR of a constant array. The headers need only <math.h> and <assert.h> beyond the
+        compiler's own, and the declarations, not the bodies, matter here: both are stubbed."""
+        tmp = Path(self.tmp)
+        stub = tmp / "layout_stub"
+        stub.mkdir(exist_ok=True)
+        (stub / "math.h").write_text("#pragma once\n")
+        (stub / "assert.h").write_text("#pragma once\n#define assert(x) ((void)0)\n")
+        probe = tmp / "layout_probe.c"
+        values = ", ".join(f"sizeof({ct}), _Alignof({ct})" for _, ct, _ in self.size_checks)
+        probe.write_text(
+            '#include "box3d/box3d.h"\n'
+            f"const unsigned long long b3probe_layout[] = {{ {values} }};\n"
         )
-        res = []
-        lines = subprocess.run(
-            [str(exe)], check=True, capture_output=True, text=True
-        ).stdout.splitlines()
-        for ln, (_, _, place) in zip(lines, self.size_checks):
-            n, s, a = ln.split()
-            res.append((n, int(s), int(a), place))
-        return res
+        resource = subprocess.run(
+            ["clang", "-print-resource-dir"], check=True, capture_output=True, text=True
+        ).stdout.strip()
+        layouts = {}  # pointer size -> (target, [numbers])
+        for target, ptr in LAYOUT_TARGETS:
+            ir = subprocess.run(
+                ["clang", f"--target={target}", *self.cflags, "-ffreestanding", "-nostdinc",
+                 "-isystem", f"{resource}/include", "-isystem", str(stub),
+                 "-Wno-implicit-function-declaration", "-S", "-emit-llvm", "-o", "-", str(probe)],
+                check=True, capture_output=True, text=True,
+            ).stdout
+            m = re.search(r"@b3probe_layout = .*?\[(.*)\]", ir)
+            nums = [int(x) for x in re.findall(r"i64 (\d+)", m.group(1))]
+            if len(nums) != 2 * len(self.size_checks):
+                raise GenError(f"layout probe for {target}: {len(nums)} values")
+            if ptr in layouts and layouts[ptr][1] != nums:
+                diff = next(c for i, (c, _, _) in enumerate(self.size_checks)
+                            if nums[2 * i : 2 * i + 2] != layouts[ptr][1][2 * i : 2 * i + 2])
+                raise GenError(f"{diff} has a different layout on {target} and {layouts[ptr][0]}")
+            layouts.setdefault(ptr, (target, nums))
+        return [
+            (c3, {p: tuple(n[2 * i : 2 * i + 2]) for p, (_, n) in layouts.items()}, place)
+            for i, (c3, _, place) in enumerate(self.size_checks)
+        ]

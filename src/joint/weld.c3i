@@ -93,7 +93,7 @@ extern fn float WeldJointId.get_angular_damping_ratio(WeldJointId self) @cname("
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert WeldJointDef::size == 128 && WeldJointDef::alignment == 8;
+$assert WeldJointDef::size == (usz::size == 8 ? 128 : 120) && WeldJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::weld;
 

@@ -156,7 +156,7 @@ extern fn float PogoJointId.get_impulse(PogoJointId self) @cname("b3PogoJoint_Ge
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert PogoJointDef::size == 152 && PogoJointDef::alignment == 8;
+$assert PogoJointDef::size == (usz::size == 8 ? 152 : 144) && PogoJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::pogo;
 

@@ -8,12 +8,33 @@
 			"dependencies" : [],
 			"linked-libraries" : [ "box3d", "m" ]
 		},
+		"linux-aarch64" : {
+			"link-args" : [],
+			"dependencies" : [],
+			"linked-libraries" : [ "box3d", "m" ]
+		},
+		"macos-x64" : {
+			"link-args" : [],
+			"dependencies" : [],
+			"linked-libraries" : [ "box3d" ]
+		},
+		"macos-aarch64" : {
+			"link-args" : [],
+			"dependencies" : [],
+			"linked-libraries" : [ "box3d" ]
+		},
 		"windows-x64" : {
 			// Box3D is a static archive built /MT; kernel32 is its only Win32 dependency (timer + threads).
 			"wincrt" : "static",
 			"link-args" : [],
 			"dependencies" : [],
 			"linked-libraries" : [ "box3d", "kernel32" ]
+		},
+		"emscripten" : {
+			// Box3D is built without pthreads (single threaded unless you give it a task system).
+			"link-args" : [],
+			"dependencies" : [],
+			"linked-libraries" : [ "box3d" ]
 		}
 	}
 }

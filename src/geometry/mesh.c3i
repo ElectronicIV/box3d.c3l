@@ -200,13 +200,13 @@ extern fn int get_height(MeshData* mesh) @cname("b3GetHeight");
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert MeshDef::size == 48 && MeshDef::alignment == 8;
+$assert MeshDef::size == (usz::size == 8 ? 48 : 32) && MeshDef::alignment == (usz::size == 8 ? 8 : 4);
 $assert MeshEdgeFlags::size == 4 && MeshEdgeFlags::alignment == 4;
 $assert MeshTriangle::size == 12 && MeshTriangle::alignment == 4;
 $assert MeshVertexFlags::size == 4 && MeshVertexFlags::alignment == 4;
 $assert MeshNode::size == 32 && MeshNode::alignment == 4;
 $assert MeshData::size == 104 && MeshData::alignment == 8;
-$assert Mesh::size == 24 && Mesh::alignment == 8;
+$assert Mesh::size == (usz::size == 8 ? 24 : 16) && Mesh::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::geometry::mesh;
 

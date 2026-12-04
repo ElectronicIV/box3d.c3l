@@ -34,8 +34,9 @@ rest of binding/:
 
 Usage: scripts/gen-binding.py [--include DIR]
 DIR is the Box3D include directory. It defaults to $BOX3D_WORK/src/include, i.e. the checkout
-made by build-box3d.sh. Needs clang. Struct sizes and alignments are measured by compiling and
-running a small C probe, so the generated $asserts describe the host (x86-64 / AArch64) ABI.
+made by build-box3d.sh. Needs clang. Struct sizes and alignments are laid out by clang for each
+of LAYOUT_TARGETS (64-bit Linux, macOS and Windows, and wasm32), so the generated $asserts hold on
+every supported target.
 """
 
 import argparse

@@ -277,6 +277,6 @@ $assert MeshContactFlags::size == 4 && MeshContactFlags::alignment == 4;
 $assert SATCache::size == 8 && SATCache::alignment == 4;
 $assert FeaturePair::size == 4 && FeaturePair::alignment == 1;
 $assert LocalManifoldPoint::size == 28 && LocalManifoldPoint::alignment == 4;
-$assert LocalManifold::size == 48 && LocalManifold::alignment == 8;
+$assert LocalManifold::size == (usz::size == 8 ? 48 : 40) && LocalManifold::alignment == (usz::size == 8 ? 8 : 4);
 $assert Point2D::size == 16 && Point2D::alignment == 4;
 $assert Hull2DFlags::size == 4 && Hull2DFlags::alignment == 4;

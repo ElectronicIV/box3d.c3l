@@ -319,5 +319,5 @@ extern fn DebugDraw default_debug_draw() @cname("b3DefaultDebugDraw");
 
 $assert HexColor::size == 4 && HexColor::alignment == 4;
 $assert DebugMaterial::size == 4 && DebugMaterial::alignment == 4;
-$assert DebugShape::size == 24 && DebugShape::alignment == 8;
-$assert DebugDraw::size == 128 && DebugDraw::alignment == 8;
+$assert DebugShape::size == (usz::size == 8 ? 24 : 16) && DebugShape::alignment == (usz::size == 8 ? 8 : 4);
+$assert DebugDraw::size == (usz::size == 8 ? 128 : 88) && DebugDraw::alignment == (usz::size == 8 ? 8 : 4);

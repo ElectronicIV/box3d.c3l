@@ -497,18 +497,18 @@ extern fn TOIOutput time_of_impact(TOIInput* input) @cname("b3TimeOfImpact");
 
 $assert QueryFilter::size == 32 && QueryFilter::alignment == 8;
 $assert RayCastInput::size == 28 && RayCastInput::alignment == 4;
-$assert ShapeProxy::size == 16 && ShapeProxy::alignment == 8;
-$assert ShapeCastInput::size == 40 && ShapeCastInput::alignment == 8;
+$assert ShapeProxy::size == (usz::size == 8 ? 16 : 12) && ShapeProxy::alignment == (usz::size == 8 ? 8 : 4);
+$assert ShapeCastInput::size == (usz::size == 8 ? 40 : 32) && ShapeCastInput::alignment == (usz::size == 8 ? 8 : 4);
 $assert BoxCastInput::size == 40 && BoxCastInput::alignment == 4;
 $assert CastOutput::size == 48 && CastOutput::alignment == 4;
 $assert SimplexCache::size == 16 && SimplexCache::alignment == 4;
-$assert ShapeCastPairInput::size == 80 && ShapeCastPairInput::alignment == 8;
-$assert DistanceInput::size == 64 && DistanceInput::alignment == 8;
+$assert ShapeCastPairInput::size == (usz::size == 8 ? 80 : 72) && ShapeCastPairInput::alignment == (usz::size == 8 ? 8 : 4);
+$assert DistanceInput::size == (usz::size == 8 ? 64 : 56) && DistanceInput::alignment == (usz::size == 8 ? 8 : 4);
 $assert DistanceOutput::size == 48 && DistanceOutput::alignment == 4;
 $assert SimplexVertex::size == 48 && SimplexVertex::alignment == 4;
 $assert Simplex::size == 196 && Simplex::alignment == 4;
 $assert Sweep::size == 68 && Sweep::alignment == 4;
-$assert TOIInput::size == 176 && TOIInput::alignment == 8;
+$assert TOIInput::size == (usz::size == 8 ? 176 : 164) && TOIInput::alignment == (usz::size == 8 ? 8 : 4);
 $assert TOIState::size == 4 && TOIState::alignment == 4;
 $assert TOIOutput::size == 52 && TOIOutput::alignment == 4;
 

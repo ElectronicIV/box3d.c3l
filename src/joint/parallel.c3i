@@ -74,7 +74,7 @@ extern fn float ParallelJointId.get_max_torque(ParallelJointId self) @cname("b3P
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert ParallelJointDef::size == 128 && ParallelJointDef::alignment == 8;
+$assert ParallelJointDef::size == (usz::size == 8 ? 128 : 116) && ParallelJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::parallel;
 

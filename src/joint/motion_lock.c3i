@@ -64,7 +64,7 @@ extern fn bool MotionLockJointId.is_angular_lock_enabled(MotionLockJointId self)
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert MotionLockJointDef::size == 120 && MotionLockJointDef::alignment == 8;
+$assert MotionLockJointDef::size == (usz::size == 8 ? 120 : 108) && MotionLockJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::motion_lock;
 

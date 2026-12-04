@@ -173,7 +173,7 @@ extern fn float TireJointId.get_rolling_impulse(TireJointId self) @cname("b3Tire
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert TireJointDef::size == 200 && TireJointDef::alignment == 8;
+$assert TireJointDef::size == (usz::size == 8 ? 200 : 192) && TireJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::tire;
 

@@ -802,10 +802,10 @@ extern fn void WorldId.enable_speculative(WorldId self, bool flag) @cname("b3Wor
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert TaskType::size == 4 && TaskType::alignment == 4;
-$assert Task::size == 24 && Task::alignment == 8;
-$assert TaskBatch::size == 32 && TaskBatch::alignment == 8;
+$assert Task::size == (usz::size == 8 ? 24 : 16) && Task::alignment == (usz::size == 8 ? 8 : 4);
+$assert TaskBatch::size == (usz::size == 8 ? 32 : 16) && TaskBatch::alignment == (usz::size == 8 ? 8 : 4);
 $assert Capacity::size == 20 && Capacity::alignment == 4;
-$assert WorldDef::size == 152 && WorldDef::alignment == 8;
+$assert WorldDef::size == (usz::size == 8 ? 152 : 116) && WorldDef::alignment == (usz::size == 8 ? 8 : 4);
 $assert Profile::size == 92 && Profile::alignment == 4;
 $assert Counters::size == 208 && Counters::alignment == 8;
 

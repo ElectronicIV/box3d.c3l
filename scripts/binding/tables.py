@@ -276,3 +276,16 @@ macro bool is_non_null(id) => id.index1 != 0;
 // Compare two ids for equality. Doesn't work for WorldId. Don't mix types. (B3_ID_EQUALS)
 macro bool id_equals(id1, id2) => id1.index1 == id2.index1 && id1.world0 == id2.world0 && id1.generation == id2.generation;
 """
+
+
+# Targets whose struct layouts are measured, with their pointer size. Each struct's size and
+# alignment is checked with $assert; the 64-bit targets must agree with each other, and where
+# wasm32 differs (4-byte pointers) the check picks the value by usz::size.
+LAYOUT_TARGETS = [
+    ("x86_64-linux-gnu", 8),
+    ("aarch64-linux-gnu", 8),
+    ("x86_64-apple-macos", 8),
+    ("arm64-apple-macos", 8),
+    ("x86_64-pc-windows-msvc", 8),
+    ("wasm32-unknown-emscripten", 4),
+]

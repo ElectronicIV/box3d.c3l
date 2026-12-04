@@ -57,7 +57,7 @@ extern fn float MoverJointId.get_max_velocity_force(MoverJointId self) @cname("b
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert MoverJointDef::size == 128 && MoverJointDef::alignment == 8;
+$assert MoverJointDef::size == (usz::size == 8 ? 128 : 120) && MoverJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::mover;
 

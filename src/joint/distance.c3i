@@ -225,7 +225,7 @@ extern fn float DistanceJointId.get_motor_force(DistanceJointId self) @cname("b3
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert DistanceJointDef::size == 160 && DistanceJointDef::alignment == 8;
+$assert DistanceJointDef::size == (usz::size == 8 ? 160 : 152) && DistanceJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::joint::distance;
 

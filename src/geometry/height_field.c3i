@@ -110,7 +110,7 @@ extern fn void dump_height_data(HeightFieldDef* data, ZString file_name) @cname(
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
-$assert HeightFieldDef::size == 48 && HeightFieldDef::alignment == 8;
+$assert HeightFieldDef::size == (usz::size == 8 ? 48 : 40) && HeightFieldDef::alignment == (usz::size == 8 ? 8 : 4);
 $assert HeightFieldData::size == 96 && HeightFieldData::alignment == 8;
 
 module box3d::geometry::height_field;

@@ -275,16 +275,16 @@ extern fn void CompoundData.destroy(CompoundData* self) @cname("b3DestroyCompoun
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
 $assert CompoundCapsuleDef::size == 72 && CompoundCapsuleDef::alignment == 8;
-$assert CompoundHullDef::size == 80 && CompoundHullDef::alignment == 8;
-$assert CompoundMeshDef::size == 64 && CompoundMeshDef::alignment == 8;
+$assert CompoundHullDef::size == (usz::size == 8 ? 80 : 72) && CompoundHullDef::alignment == 8;
+$assert CompoundMeshDef::size == (usz::size == 8 ? 64 : 52) && CompoundMeshDef::alignment == (usz::size == 8 ? 8 : 4);
 $assert CompoundSphereDef::size == 56 && CompoundSphereDef::alignment == 8;
-$assert CompoundDef::size == 64 && CompoundDef::alignment == 8;
+$assert CompoundDef::size == (usz::size == 8 ? 64 : 32) && CompoundDef::alignment == (usz::size == 8 ? 8 : 4);
 $assert CompoundData::size == 96 && CompoundData::alignment == 8;
 $assert CompoundCapsule::size == 32 && CompoundCapsule::alignment == 4;
-$assert CompoundHull::size == 40 && CompoundHull::alignment == 8;
-$assert CompoundMesh::size == 64 && CompoundMesh::alignment == 8;
+$assert CompoundHull::size == (usz::size == 8 ? 40 : 36) && CompoundHull::alignment == (usz::size == 8 ? 8 : 4);
+$assert CompoundMesh::size == (usz::size == 8 ? 64 : 52) && CompoundMesh::alignment == (usz::size == 8 ? 8 : 4);
 $assert CompoundSphere::size == 20 && CompoundSphere::alignment == 4;
-$assert ChildShape::size == 80 && ChildShape::alignment == 8;
+$assert ChildShape::size == (usz::size == 8 ? 80 : 68) && ChildShape::alignment == (usz::size == 8 ? 8 : 4);
 
 module box3d::geometry::compound;
 

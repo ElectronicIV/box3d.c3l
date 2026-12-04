@@ -49,14 +49,26 @@ Then in `project.json`:
 > builds (default `box3d-build/`); set `BOX3D_REV` to build another commit; set `BOX3D_DOUBLE=1` for
 > [double precision](USAGE.md#double-precision).
 
-| Platform | Command                                                            | Output                              | Needs                                           |
-| -------- | ------------------------------------------------------------------ | ----------------------------------- | ----------------------------------------------- |
-| Linux    | `scripts/build-box3d.sh`                                           | `linked-libs/linux-x64/libbox3d.a`  | git, cmake, ninja, a C compiler                 |
-| Windows  | `powershell -ExecutionPolicy Bypass -File scripts\build-box3d.ps1` | `linked-libs/windows-x64/box3d.lib` | git, cmake, Visual Studio with the C++ workload |
+| Platform                   | C3 target                    | Build with                                                         | Needs                                            |
+| -------------------------- | ---------------------------- | ------------------------------------------------------------------ | ------------------------------------------------ |
+| Linux x64, ARM64           | `linux-x64`, `linux-aarch64` | `scripts/build-box3d.sh`                                           | git, cmake, a C/C++ compiler                     |
+| macOS Intel, Apple silicon | `macos-x64`, `macos-aarch64` | `scripts/build-box3d.sh`                                           | git, cmake, Xcode command line tools             |
+| Windows x64                | `windows-x64`                | `powershell -ExecutionPolicy Bypass -File scripts\build-box3d.ps1` | git, cmake, Visual Studio with the C++ workload  |
+| Web (WebAssembly)          | `emscripten`                 | `scripts/build-box3d.sh emscripten`                                | git, cmake, [Emscripten](https://emscripten.org) |
+
+The library lands in `linked-libs/<target>/`.
 
 > [!TIP]
-> On Windows the library is built with the static CRT (`/MT`), matching `"wincrt" : "static"` in the
-> manifest.
+> `scripts/build-box3d.sh` builds for the machine it runs on. A Mac can also build the other Mac
+> target (`scripts/build-box3d.sh macos-x64` on Apple silicon).
+
+> [!NOTE]
+> **Web.** `c3c compile --target emscripten` writes a `.js` and a `.wasm`: run it with node, or load
+> the `.js` from a page. Box3D is built without pthreads, so the simulation runs on one thread and a
+> page needs no cross-origin isolation.
+>
+> **Windows.** The library is built with the static CRT (`/MT`), matching `"wincrt" : "static"` in
+> the manifest.
 
 ## Example
 
