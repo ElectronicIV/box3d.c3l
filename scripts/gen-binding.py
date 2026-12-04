@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Generate the C3 binding for Box3D from its C headers.
 
-Reads clang's JSON AST of box3d/box3d.h (single precision) and writes, into src/:
+Reads clang's JSON AST of box3d/box3d.h, once per precision, and writes into src/single/ and
+src/double/:
   box3d.c3i         types, constants and extern functions
   box3d_inline.c3   the header's static inline functions, translated to C3
                     (an interface file may not contain function bodies)
+Each file's module line is gated on the BOX3D_DOUBLE_PRECISION feature, so a build compiles one set.
 
 Usage: scripts/gen-binding.py [--include DIR]
 DIR is the Box3D include directory. It defaults to $BOX3D_WORK/src/include, i.e. the checkout
@@ -200,16 +202,14 @@ def camel_words(s):
 # Clang
 
 
-def run_clang_ast(src, include):
+def run_clang_ast(src, cflags):
     out = subprocess.run(
         [
             "clang",
             "-x",
             "c",
-            "-std=c17",
+            *cflags,
             "-fsyntax-only",
-            "-DNDEBUG",
-            f"-I{include}",
             "-Xclang",
             "-ast-dump=json",
             src,
@@ -242,29 +242,32 @@ def fill_files(node):
     walk(node)
 
 
-def header_macros(wrapper, include):
-    """Object-like B3_ macros defined in the Box3D headers, in definition order."""
+def header_macros(wrapper, cflags):
+    """Object-like B3_ macros defined in the Box3D headers, in definition order, and the
+    function renames (#define b3Name b3OtherName)."""
     out = subprocess.run(
         [
             "clang",
             "-x",
             "c",
-            "-std=c17",
+            *cflags,
             "-E",
             "-dD",
-            "-DNDEBUG",
-            f"-I{include}",
             wrapper,
         ],
         check=True,
         capture_output=True,
         text=True,
     ).stdout
-    names, cur = [], ""
+    names, renames, cur = [], {}, ""
     for line in out.splitlines():
         m = re.match(r'# \d+ "([^"]*)"', line)
         if m:
             cur = m.group(1)
+            continue
+        m = re.match(r"#define (b3\w+) (b3\w+)$", line)
+        if m and "/box3d/" in cur:
+            renames[m.group(2)] = m.group(1)
             continue
         m = re.match(r"#define (B3_[A-Z0-9_]+)(?:\s+(.*))?$", line)
         if (
@@ -274,10 +277,10 @@ def header_macros(wrapper, include):
             and m.group(1) not in names
         ):
             names.append(m.group(1))
-    return names
+    return names, renames
 
 
-def macro_compiles(name, include, tmp):
+def macro_compiles(name, cflags, tmp):
     probe = Path(tmp) / "macro_probe.c"
     probe.write_text(
         f'#include "box3d/box3d.h"\nvoid b3probe(void) {{ __auto_type v = ( {name} ); (void)v; }}\n'
@@ -287,11 +290,9 @@ def macro_compiles(name, include, tmp):
             "clang",
             "-x",
             "c",
-            "-std=c17",
+            *cflags,
             "-fsyntax-only",
-            "-DNDEBUG",
             "-Werror",
-            f"-I{include}",
             str(probe),
         ],
         capture_output=True,
@@ -573,7 +574,7 @@ class Translator:
             return self.gen.enum_consts[name], P_POSTFIX
         if k == "FunctionDecl":
             if name.startswith("b3"):
-                return fn_name(name), P_ATOM
+                return self.gen.fn_name(name), P_ATOM
             if name in LIBC_CALLS:
                 return LIBC_CALLS[name], P_ATOM
             self.libc_used[name] = d["type"]["qualType"]
@@ -824,8 +825,8 @@ def contains_call(n):
 
 
 class Generator:
-    def __init__(self, include, tmp):
-        self.include = include
+    def __init__(self, include, tmp, defines=()):
+        self.cflags = ["-std=c17", "-DNDEBUG", *defines, f"-I{include}"]
         self.tmp = tmp
         self.types = Types()
         self.records = set()  # C3 names of structs/unions/bitstructs
@@ -838,17 +839,14 @@ class Generator:
     def load(self):
         wrapper = Path(self.tmp) / "box3d_wrapper.c"
         wrapper.write_text('#include "box3d/box3d.h"\n')
-        self.macros = [
-            m
-            for m in header_macros(str(wrapper), self.include)
-            if macro_compiles(m, self.include, self.tmp)
-        ]
+        macros, self.renames = header_macros(str(wrapper), self.cflags)
+        self.macros = [m for m in macros if macro_compiles(m, self.cflags, self.tmp)]
         probes = "".join(
             f"void b3probe_{m}(void) {{ __auto_type v = ( {m} ); (void)v; }}\n"
             for m in self.macros
         )
         wrapper.write_text('#include "box3d/box3d.h"\n' + probes)
-        ast = run_clang_ast(str(wrapper), self.include)
+        ast = run_clang_ast(str(wrapper), self.cflags)
         fill_files(ast)
         inner = ast["inner"]
         for n, nx in zip(inner, inner[1:]):  # typedef struct { ... } b3Name;
@@ -870,6 +868,11 @@ class Generator:
             for d in ast["inner"]
             if d.get("name", "").startswith("b3") and not d.get("isImplicit")
         ]
+
+    def fn_name(self, cname):
+        """C3 name of a function; a renamed one (b3CreateWorld -> b3CreateWorldDoublePrecision in
+        double precision builds) keeps the name it is called by in C."""
+        return fn_name(self.renames.get(cname, cname))
 
     def local(self, name):
         """A parameter or local variable name; C3 does not let it shadow a function."""
@@ -894,7 +897,7 @@ class Generator:
                 self.types.fn_aliases.add(d["name"])
 
         self.fn_names = {
-            fn_name(d["name"]) for d in header_decls if d["kind"] == "FunctionDecl"
+            self.fn_name(d["name"]) for d in header_decls if d["kind"] == "FunctionDecl"
         }
         complete = {
             d["name"]
@@ -1109,7 +1112,7 @@ class Generator:
         out.append("")
         emit_comment(out, d)
         out.append(
-            f'extern fn {self.ret(d)} {fn_name(d["name"])}({self.params(d)}) @cname("{d["name"]}");'
+            f'extern fn {self.ret(d)} {self.fn_name(d["name"])}({self.params(d)}) @cname("{d["name"]}");'
         )
 
     def inline_fn(self, d, tr, out):
@@ -1121,7 +1124,7 @@ class Generator:
         )
         out.append("")
         emit_comment(out, d)
-        out.append(f"fn {self.ret(d)} {fn_name(d['name'])}({self.params(d)}){attrs}")
+        out.append(f"fn {self.ret(d)} {self.fn_name(d['name'])}({self.params(d)}){attrs}")
         out.append("{")
         tr.stmt(body, "\t", out)
         out.append("}")
@@ -1166,9 +1169,7 @@ class Generator:
         subprocess.run(
             [
                 "clang",
-                "-std=c17",
-                "-DNDEBUG",
-                f"-I{self.include}",
+                *self.cflags,
                 str(probe),
                 "-o",
                 str(exe),
@@ -1218,6 +1219,72 @@ def enum_member_names(names):
 # ---------------------------------------------------------------------------------------------
 
 
+class Variant:
+    def __init__(self, name, defines, feat, feature_state):
+        self.name, self.defines, self.feat, self.feature_state = name, defines, feat, feature_state
+
+
+# Box3D's precision is a compile-time switch that changes types and layouts (b3Pos, b3WorldTransform,
+# b3WorldCastOutput, ...). Both bindings are generated; the BOX3D_DOUBLE_PRECISION feature picks one.
+VARIANTS = [
+    Variant("single", [], "!BOX3D_DOUBLE_PRECISION", "off (the default)"),
+    Variant("double", ["-DBOX3D_DOUBLE_PRECISION"], "BOX3D_DOUBLE_PRECISION", "on"),
+]
+
+
+def write_variant(include, out, rev, v):
+    with tempfile.TemporaryDirectory() as tmp:
+        g = Generator(str(include), tmp, v.defines)
+        g.load()
+        types_out, fns_out, inline_out, const_out, macro_out, sizes, libc = g.generate()
+
+    head = [
+        f"// Generated by scripts/gen-binding.py from erincatto/box3d @ {rev} ({v.name} precision). Do not edit.",
+        f"// Compiled when the BOX3D_DOUBLE_PRECISION feature is {v.feature_state}.",
+        f"module box3d @feat({v.feat});",
+    ]
+
+    c3i = (
+        head
+        + ["", "// ---- Constants (from #define)", ""]
+        + macro_out
+        + ["", EXTRA_MACROS.rstrip()]
+    )
+    c3i += ["", "// ---- Types"] + types_out
+    c3i += ["", "", "// ---- Constants (static const)"] + const_out
+    c3i += ["", "", "// ---- Functions"] + fns_out
+    c3i += [
+        "",
+        "",
+        "// ---- Layout checks: sizes and alignments measured from the C headers on this host.",
+    ]
+    c3i += [f"$assert {n}::size == {s} && {n}::alignment == {a};" for n, s, a in sizes]
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "box3d.c3i").write_text("\n".join(c3i) + "\n")
+
+    inl = head[:2] + [
+        "// The static inline functions of the Box3D headers, translated to C3.",
+        head[2],
+        "import std::math;",
+    ]
+    if libc:
+        inl.append("")
+        for name, qt in sorted(libc.items()):
+            m = re.fullmatch(r"(.*?)\s*\((.*)\)", qt)
+            ps = ", ".join(
+                f"{g.types.c3(p)} x{i}" for i, p in enumerate(split_params(m.group(2)))
+            )
+            inl.append(f"extern fn {g.types.c3(m.group(1))} {name}({ps}) @private;")
+    inl += inline_out
+    (out / "box3d_inline.c3").write_text("\n".join(inl) + "\n")
+
+    n_extern = sum(1 for ln in fns_out if ln.startswith("extern fn"))
+    n_inline = sum(1 for ln in inline_out if ln.startswith("fn "))
+    print(
+        f"{v.name}/box3d.c3i: {n_extern} functions, {len(sizes)} types; {v.name}/box3d_inline.c3: {n_inline} functions"
+    )
+
+
 def main():
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -1241,54 +1308,8 @@ def main():
         or "unknown"
     )
 
-    with tempfile.TemporaryDirectory() as tmp:
-        g = Generator(str(include), tmp)
-        g.load()
-        types_out, fns_out, inline_out, const_out, macro_out, sizes, libc = g.generate()
-
-    head = [
-        f"// Generated by scripts/gen-binding.py from erincatto/box3d @ {rev} (single precision). Do not edit.",
-        "module box3d;",
-    ]
-
-    c3i = (
-        head
-        + ["", "// ---- Constants (from #define)", ""]
-        + macro_out
-        + ["", EXTRA_MACROS.rstrip()]
-    )
-    c3i += ["", "// ---- Types"] + types_out
-    c3i += ["", "", "// ---- Constants (static const)"] + const_out
-    c3i += ["", "", "// ---- Functions"] + fns_out
-    c3i += [
-        "",
-        "",
-        "// ---- Layout checks: sizes and alignments measured from the C headers on this host.",
-    ]
-    c3i += [f"$assert {n}::size == {s} && {n}::alignment == {a};" for n, s, a in sizes]
-    (Path(args.out) / "box3d.c3i").write_text("\n".join(c3i) + "\n")
-
-    inl = head[:1] + [
-        "// The static inline functions of the Box3D headers, translated to C3.",
-        "module box3d;",
-        "import std::math;",
-    ]
-    if libc:
-        inl.append("")
-        for name, qt in sorted(libc.items()):
-            m = re.fullmatch(r"(.*?)\s*\((.*)\)", qt)
-            ps = ", ".join(
-                f"{g.types.c3(p)} x{i}" for i, p in enumerate(split_params(m.group(2)))
-            )
-            inl.append(f"extern fn {g.types.c3(m.group(1))} {name}({ps}) @private;")
-    inl += inline_out
-    (Path(args.out) / "box3d_inline.c3").write_text("\n".join(inl) + "\n")
-
-    n_extern = sum(1 for ln in fns_out if ln.startswith("extern fn"))
-    n_inline = sum(1 for ln in inline_out if ln.startswith("fn "))
-    print(
-        f"box3d.c3i: {n_extern} functions, {len(sizes)} types; box3d_inline.c3: {n_inline} functions"
-    )
+    for variant in VARIANTS:
+        write_variant(include, Path(args.out) / variant.name, rev, variant)
 
 
 if __name__ == "__main__":

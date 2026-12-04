@@ -7,7 +7,7 @@
 C3 bindings for [Box3D](https://github.com/erincatto/box3d), Erin Catto's 3D physics engine.
 
 The whole public C API is bound: every exported function, type and constant, plus the header's
-inline math and helper functions translated to C3. Single precision only.
+inline math and helper functions translated to C3. Single and double precision.
 
 ## Info
 
@@ -16,12 +16,14 @@ inline math and helper functions translated to C3. Single precision only.
   `$assert`, so a header change that breaks layout fails at compile time.
 - Layout:
 
-  | File                     | Contents                                                             |
-  | ------------------------ | -------------------------------------------------------------------- |
-  | `src/box3d.c3i`          | Types, constants and extern functions                                |
-  | `src/box3d_inline.c3`    | Inline functions (an interface file may not contain function bodies) |
-  | `scripts/gen-binding.py` | Generator for both files                                             |
-  | `scripts/build-box3d.*`  | Build Box3D into `linked-libs/<platform>/`                           |
+  | File                              | Contents                                                             |
+  | --------------------------------- | -------------------------------------------------------------------- |
+  | `src/<precision>/box3d.c3i`       | Types, constants and extern functions                                |
+  | `src/<precision>/box3d_inline.c3` | Inline functions (an interface file may not contain function bodies) |
+  | `scripts/gen-binding.py`          | Generator for all four files                                         |
+  | `scripts/build-box3d.*`           | Build Box3D into `linked-libs/<platform>/`                           |
+
+  `<precision>` is `single` or `double`; see [Double precision](#double-precision).
 
 ## Naming
 
@@ -65,8 +67,9 @@ Then in `project.json`:
 
 > [!NOTE]
 > The repository holds the bindings only. The build script clones Box3D at the pinned commit, builds
-> a static single-precision library and puts it in `linked-libs/<platform>/`. Set `BOX3D_WORK` to
-> choose where it builds (default `box3d-build/`); set `BOX3D_REV` to build another commit.
+> a static library and puts it in `linked-libs/<platform>/`. Set `BOX3D_WORK` to choose where it
+> builds (default `box3d-build/`); set `BOX3D_REV` to build another commit; set `BOX3D_DOUBLE=1` for
+> [double precision](#double-precision).
 
 | Platform | Command                                                            | Output                              | Needs                                           |
 | -------- | ------------------------------------------------------------------ | ----------------------------------- | ----------------------------------------------- |
@@ -109,6 +112,36 @@ fn void main() {
 }
 ```
 
+## Double precision
+
+Box3D has a large world mode: world positions (`Pos`, `WorldTransform`) become doubles, so
+coordinates stay accurate far from the origin, while everything local (`Vec3`, `Quat`, shapes,
+velocities) stays float. In single precision `Pos` is just an alias of `Vec3`.
+
+1. Build the double precision library (it replaces the single one, same file name):
+
+   ```sh
+   BOX3D_DOUBLE=1 lib/box3d.c3l/scripts/build-box3d.sh
+   ```
+
+   ```powershell
+   $env:BOX3D_DOUBLE = '1'; powershell -ExecutionPolicy Bypass -File lib\box3d.c3l\scripts\build-box3d.ps1
+   ```
+
+2. Enable the feature in `project.json`, which compiles `src/double/` instead of `src/single/`:
+
+   ```json
+   "features": [ "BOX3D_DOUBLE_PRECISION" ]
+   ```
+
+   or pass `-D BOX3D_DOUBLE_PRECISION` to `c3c`.
+
+> [!WARNING]
+> The feature and the library must match. If they don't, the link fails with an undefined
+> `b3CreateWorld` or `b3CreateWorldDoublePrecision`: Box3D renames that function in double builds
+> precisely so a mismatch can't link. `box3d::is_double_precision()` reports what the library was
+> built with.
+
 ## Regenerating
 
 After building (so `box3d-build/src` holds the Box3D checkout):
@@ -117,8 +150,8 @@ After building (so `box3d-build/src` holds the Box3D checkout):
 scripts/gen-binding.py
 ```
 
-It rewrites `src/box3d.c3i` and `src/box3d_inline.c3` from clang's AST of the headers. Needs python3
-and clang. Pass `--include DIR` to use other Box3D headers.
+It rewrites `src/single/` and `src/double/` from clang's AST of the headers, read once per precision.
+Needs python3 and clang. Pass `--include DIR` to use other Box3D headers.
 
 <details>
 <summary>Moving to a new Box3D commit</summary>
