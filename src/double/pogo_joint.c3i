@@ -44,9 +44,8 @@ struct PogoJointDef
 // Use this to initialize your joint definition
 extern fn PogoJointDef default_pogo_joint_def() @cname("b3DefaultPogoJointDef");
 
-// Create a pogo joint
-// @see b3PogoJointDef for details
-extern fn JointId create_pogo_joint(WorldId world_id, PogoJointDef* def) @cname("b3CreatePogoJoint");
+// Raw b3CreatePogoJoint; box3d::create_pogo_joint wraps it in an Optional.
+extern fn JointId c_create_pogo_joint(WorldId world_id, PogoJointDef* def) @cname("b3CreatePogoJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

@@ -179,48 +179,26 @@ extern fn SurfaceMaterial default_surface_material() @cname("b3DefaultSurfaceMat
 // Use this to initialize your shape definition
 extern fn ShapeDef default_shape_def() @cname("b3DefaultShapeDef");
 
-// Create a circle shape and attach it to a body. The shape definition and geometry are fully
-// cloned. Contacts are not created until the next time step.
-// @return the shape id for accessing the shape
-extern fn ShapeId create_sphere_shape(BodyId body_id, ShapeDef* def, Sphere* sphere) @cname("b3CreateSphereShape");
+// Raw b3CreateSphereShape; box3d::create_sphere_shape wraps it in an Optional.
+extern fn ShapeId c_create_sphere_shape(BodyId body_id, ShapeDef* def, Sphere* sphere) @cname("b3CreateSphereShape") @private;
 
-// Create a capsule shape and attach it to a body. The shape definition and geometry are fully
-// cloned. Contacts are not created until the next time step.
-// @return the shape id for accessing the shape
-extern fn ShapeId create_capsule_shape(BodyId body_id, ShapeDef* def, Capsule* capsule) @cname("b3CreateCapsuleShape");
+// Raw b3CreateCapsuleShape; box3d::create_capsule_shape wraps it in an Optional.
+extern fn ShapeId c_create_capsule_shape(BodyId body_id, ShapeDef* def, Capsule* capsule) @cname("b3CreateCapsuleShape") @private;
 
-// Create a convex hull shape and attach it to a body. The shape definition is fully cloned.
-// Contacts are not created until the next time step.
-// @return the shape id for accessing the shape
-extern fn ShapeId create_hull_shape(BodyId body_id, ShapeDef* def, HullData* hull) @cname("b3CreateHullShape");
+// Raw b3CreateHullShape; box3d::create_hull_shape wraps it in an Optional.
+extern fn ShapeId c_create_hull_shape(BodyId body_id, ShapeDef* def, HullData* hull) @cname("b3CreateHullShape") @private;
 
-// Create a convex hull shape and attach it to a body. The hull is cloned then transformed with
-// scale applied first. Use this for non-uniform or mirrored scale or a baked local transform. The
-// baked result is shared through the world hull database. The shape definition and geometry are
-// fully cloned. Contacts are not created until the next time step.
-// @return the shape id for accessing the shape
-extern fn ShapeId create_transformed_hull_shape(BodyId body_id, ShapeDef* def, HullData* hull, Transform transform, Vec3 scale) @cname("b3CreateTransformedHullShape");
+// Raw b3CreateTransformedHullShape; box3d::create_transformed_hull_shape wraps it in an Optional.
+extern fn ShapeId c_create_transformed_hull_shape(BodyId body_id, ShapeDef* def, HullData* hull, Transform transform, Vec3 scale) @cname("b3CreateTransformedHullShape") @private;
 
-// Create a mesh hull shape and attach it to a body. The shape definition is fully cloned but the
-// mesh is not. Contacts are not created until the next time step. Mesh collision only creates
-// contacts on static bodies.
-// @warning this holds reference to the input mesh data which must remain valid for the lifetime of
-// this shape
-// @return the shape id for accessing the shape
-extern fn ShapeId create_mesh_shape(BodyId body_id, ShapeDef* def, MeshData* mesh, Vec3 scale) @cname("b3CreateMeshShape");
+// Raw b3CreateMeshShape; box3d::create_mesh_shape wraps it in an Optional.
+extern fn ShapeId c_create_mesh_shape(BodyId body_id, ShapeDef* def, MeshData* mesh, Vec3 scale) @cname("b3CreateMeshShape") @private;
 
-// Create a height-field shape and attach it to a body. The shape definition is fully cloned but
-// the height field is not. Contacts are not created until the next time step. Height field is only
-// allowed on static bodies.
-// @warning this holds reference to the input height field which must remain valid for the lifetime
-// of this shape
-// @return the shape id for accessing the shape
-extern fn ShapeId create_height_field_shape(BodyId body_id, ShapeDef* def, HeightFieldData* height_field) @cname("b3CreateHeightFieldShape");
+// Raw b3CreateHeightFieldShape; box3d::create_height_field_shape wraps it in an Optional.
+extern fn ShapeId c_create_height_field_shape(BodyId body_id, ShapeDef* def, HeightFieldData* height_field) @cname("b3CreateHeightFieldShape") @private;
 
-// Baked compound shapes are only allowed on static bodies.
-// Note: runtime compounds are achieved by adding multiple shapes to a body.
-// Runtime compounds can be dynamic and/or kinematic.
-extern fn ShapeId create_baked_compound_shape(BodyId body_id, ShapeDef* def, CompoundData* compound) @cname("b3CreateBakedCompoundShape");
+// Raw b3CreateBakedCompoundShape; box3d::create_baked_compound_shape wraps it in an Optional.
+extern fn ShapeId c_create_baked_compound_shape(BodyId body_id, ShapeDef* def, CompoundData* compound) @cname("b3CreateBakedCompoundShape") @private;
 
 // Destroy a shape. You may defer the body mass update which can improve performance if several
 // shapes on a

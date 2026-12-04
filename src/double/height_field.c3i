@@ -118,8 +118,8 @@ extern fn void destroy_height_field(HeightFieldData* height_field) @cname("b3Des
 // Save input height data to a file
 extern fn void dump_height_data(HeightFieldDef* data, ZString file_name) @cname("b3DumpHeightData");
 
-// Create a height field by loading a previously saved height data
-extern fn HeightFieldData* load_height_field(ZString file_name) @cname("b3LoadHeightField");
+// Raw b3LoadHeightField; box3d::load_height_field wraps it in an Optional.
+extern fn HeightFieldData* c_load_height_field(ZString file_name) @cname("b3LoadHeightField") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

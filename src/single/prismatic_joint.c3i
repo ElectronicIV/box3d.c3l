@@ -50,9 +50,8 @@ struct PrismaticJointDef
 // Use this to initialize your joint definition
 extern fn PrismaticJointDef default_prismatic_joint_def() @cname("b3DefaultPrismaticJointDef");
 
-// Create a prismatic (slider) joint.
-// @see b3PrismaticJointDef for details
-extern fn JointId create_prismatic_joint(WorldId world_id, PrismaticJointDef* def) @cname("b3CreatePrismaticJoint");
+// Raw b3CreatePrismaticJoint; box3d::create_prismatic_joint wraps it in an Optional.
+extern fn JointId c_create_prismatic_joint(WorldId world_id, PrismaticJointDef* def) @cname("b3CreatePrismaticJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

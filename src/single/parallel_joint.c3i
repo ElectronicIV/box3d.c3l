@@ -27,9 +27,8 @@ struct ParallelJointDef
 // Use this to initialize your joint definition
 extern fn ParallelJointDef default_parallel_joint_def() @cname("b3DefaultParallelJointDef");
 
-// Create a parallel joint
-// @see b3ParallelJointDef for details
-extern fn JointId create_parallel_joint(WorldId world_id, ParallelJointDef* def) @cname("b3CreateParallelJoint");
+// Raw b3CreateParallelJoint; box3d::create_parallel_joint wraps it in an Optional.
+extern fn JointId c_create_parallel_joint(WorldId world_id, ParallelJointDef* def) @cname("b3CreateParallelJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

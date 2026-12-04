@@ -31,9 +31,8 @@ struct MotionLockJointDef
 // Use this to initialize your joint definition.
 extern fn MotionLockJointDef default_motion_lock_joint_def() @cname("b3DefaultMotionLockJointDef");
 
-// Create a motion lock joint.
-// @see b3MotionLockJointDef for details
-extern fn JointId create_motion_lock_joint(WorldId world_id, MotionLockJointDef* def) @cname("b3CreateMotionLockJoint");
+// Raw b3CreateMotionLockJoint; box3d::create_motion_lock_joint wraps it in an Optional.
+extern fn JointId c_create_motion_lock_joint(WorldId world_id, MotionLockJointDef* def) @cname("b3CreateMotionLockJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

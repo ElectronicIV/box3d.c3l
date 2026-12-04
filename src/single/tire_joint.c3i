@@ -77,8 +77,8 @@ struct TireJointDef
 // Use this to initialize your joint definition.
 extern fn TireJointDef default_tire_joint_def() @cname("b3DefaultTireJointDef");
 
-// Create a tire joint.
-extern fn JointId create_tire_joint(WorldId world_id, TireJointDef* def) @cname("b3CreateTireJoint");
+// Raw b3CreateTireJoint; box3d::create_tire_joint wraps it in an Optional.
+extern fn JointId c_create_tire_joint(WorldId world_id, TireJointDef* def) @cname("b3CreateTireJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

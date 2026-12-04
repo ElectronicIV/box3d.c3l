@@ -52,9 +52,8 @@ struct RevoluteJointDef
 // Use this to initialize your joint definition.
 extern fn RevoluteJointDef default_revolute_joint_def() @cname("b3DefaultRevoluteJointDef");
 
-// Create a revolute joint
-// @see b3RevoluteJointDef for details
-extern fn JointId create_revolute_joint(WorldId world_id, RevoluteJointDef* def) @cname("b3CreateRevoluteJoint");
+// Raw b3CreateRevoluteJoint; box3d::create_revolute_joint wraps it in an Optional.
+extern fn JointId c_create_revolute_joint(WorldId world_id, RevoluteJointDef* def) @cname("b3CreateRevoluteJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

@@ -56,9 +56,8 @@ struct DistanceJointDef
 // Use this to initialize your joint definition
 extern fn DistanceJointDef default_distance_joint_def() @cname("b3DefaultDistanceJointDef");
 
-// Create a distance joint
-// @see b3DistanceJointDef for details
-extern fn JointId create_distance_joint(WorldId world_id, DistanceJointDef* def) @cname("b3CreateDistanceJoint");
+// Raw b3CreateDistanceJoint; box3d::create_distance_joint wraps it in an Optional.
+extern fn JointId c_create_distance_joint(WorldId world_id, DistanceJointDef* def) @cname("b3CreateDistanceJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

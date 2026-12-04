@@ -10,6 +10,8 @@ src/double/ (both entirely generated):
 header. b3Topic_Method functions go in module box3d::topic as method (b3Body_GetPosition ->
 box3d::body::get_position); everything else is in module box3d. Each module line is gated on
 the BOX3D_DOUBLE_PRECISION feature, so a build compiles one precision.
+It also writes src/optional.c3, shared by both: Optional-returning wrappers for the functions
+that report failure through their return value (see FAULTS and OPTIONAL).
 
 Usage: scripts/gen-binding.py [--include DIR]
 DIR is the Box3D include directory. It defaults to $BOX3D_WORK/src/include, i.e. the checkout
@@ -133,6 +135,45 @@ LIBC_CALLS = {
 
 # Object-like macros that are configuration switches, not API.
 SKIP_MACROS = {"B3_ENABLE_VALIDATION"}
+
+# Error handling. Box3D reports failure through its return value; these functions get a C3
+# wrapper returning an Optional, and their extern becomes c_<name> @private. Every b3Create*
+# returning an id is wrapped with INVALID_INPUT (Box3D returns a null id when it rejects the def,
+# the world is locked or a limit is reached). The others are listed: C name -> fault. A NULL
+# pointer or false return is the failure.
+FAULTS = """\
+// Box3D rejected the input: an invalid definition, a locked world (creating from inside a
+// callback) or a limit reached. Box3D logs the reason through its log function.
+faultdef INVALID_INPUT;
+// The geometry could not be built: degenerate or too complex input.
+faultdef GEOMETRY_FAILED;
+// A file could not be read or written, or its content is not what Box3D expects.
+faultdef IO_ERROR;
+// Serialized data failed validation.
+faultdef INVALID_DATA;
+"""
+OPTIONAL = {
+    "b3CreateHull": "GEOMETRY_FAILED",
+    "b3CreateCylinder": "GEOMETRY_FAILED",
+    "b3CreateCone": "GEOMETRY_FAILED",
+    "b3CreateRock": "GEOMETRY_FAILED",
+    "b3CreateComplexHull": "GEOMETRY_FAILED",
+    "b3CloneHull": "GEOMETRY_FAILED",
+    "b3CloneAndTransformHull": "GEOMETRY_FAILED",
+    "b3CreateMesh": "GEOMETRY_FAILED",
+    "b3CreateGridMesh": "GEOMETRY_FAILED",
+    "b3CreateWaveMesh": "GEOMETRY_FAILED",
+    "b3CreateTorusMesh": "GEOMETRY_FAILED",
+    "b3CreateBoxMesh": "GEOMETRY_FAILED",
+    "b3CreateHollowBoxMesh": "GEOMETRY_FAILED",
+    "b3CreatePlatformMesh": "GEOMETRY_FAILED",
+    "b3CreateCompound": "GEOMETRY_FAILED",
+    "b3LoadHeightField": "IO_ERROR",
+    "b3LoadRecordingFromFile": "IO_ERROR",
+    "b3SaveRecordingToFile": "IO_ERROR",
+    "b3ValidateCompound": "INVALID_DATA",
+    "b3CreatePlayer": "INVALID_DATA",
+}
 
 # Headers whose declarations without a Doxygen group are filed by a group named in them.
 TOPIC_HEADERS = {"types"}
@@ -866,6 +907,8 @@ class Generator:
         self.module_fns = {}  # module (None = box3d) -> C3 names of its functions
         self.sections = {}  # (file, module, kind) -> list of lines (dict for "libc")
         self.place = (None, None)  # (file, module) of the declaration being emitted
+        self.optional = {}  # C name -> fault, for the functions wrapped as Optionals
+        self.wrappers = []  # C3 source of the Optional wrappers
         self.pre_aliases = []  # aliases the record being emitted needs
 
     def load(self):
@@ -911,8 +954,10 @@ class Generator:
         orig = self.renames.get(cname, cname)
         m = re.fullmatch(r"b3([A-Za-z0-9]+)_(\w+)", orig)
         if m:
-            return snake(m.group(1)), ident(m.group(2))
-        return None, fn_name(orig)
+            mod, name = snake(m.group(1)), ident(m.group(2))
+        else:
+            mod, name = None, fn_name(orig)
+        return (mod, "c_" + name) if orig in self.optional else (mod, name)
 
     def qualify(self, module, name):
         """How code in the current module refers to name in module."""
@@ -998,10 +1043,25 @@ class Generator:
             ranges, tags = doxygen_groups(path)
             for g in [r[2] for r in ranges] + list(tags.values()):
                 self.topics[g] = [w.capitalize() for w in g.split("_")]
+        externs = {
+            self.renames.get(d["name"], d["name"]): d
+            for d in header_decls
+            if d["kind"] == "FunctionDecl"
+            and not any(c["kind"] == "CompoundStmt" for c in d.get("inner", []))
+        }
+        for cname, d in externs.items():
+            if re.match(r"b3Create", cname) and self.ret(d).endswith("Id"):
+                self.optional[cname] = "INVALID_INPUT"
+        for cname, fault in OPTIONAL.items():
+            if cname not in externs:
+                raise GenError(f"OPTIONAL lists {cname}, which the headers do not declare")
+            self.optional[cname] = fault
         for d in header_decls:
             if d["kind"] == "FunctionDecl":
                 mod, name = self.fn_place(d["name"])
                 self.module_fns.setdefault(mod, set()).add(name)
+                if name.startswith("c_"):
+                    self.module_fns[mod].add(name[2:])
         complete = {
             d["name"]
             for d in header_decls
@@ -1220,11 +1280,39 @@ class Generator:
             return
         if d.get("variadic"):
             raise GenError(f"variadic function {d['name']}")
+        mod, name = self.fn_place(d["name"])
+        orig = self.renames.get(d["name"], d["name"])
         out.append("")
+        if orig in self.optional:
+            out.append(f"// Raw {orig}; box3d::{name[2:]} wraps it in an Optional.")
+            out.append(
+                f'extern fn {self.ret(d)} {name}({self.params(d)}) @cname("{d["name"]}") @private;'
+            )
+            self.wrapper(d, name, self.optional[orig])
+            return
         emit_comment(out, d)
         out.append(
-            f'extern fn {self.ret(d)} {self.fn_place(d["name"])[1]}({self.params(d)}) @cname("{d["name"]}");'
+            f'extern fn {self.ret(d)} {name}({self.params(d)}) @cname("{d["name"]}");'
         )
+
+    def wrapper(self, d, raw, fault):
+        ret = self.ret(d)
+        params = self.params(d)
+        args = ", ".join(p.rsplit(" ", 1)[1] for p in params.split(", ")) if params else ""
+        out = [""]
+        emit_comment(out, d)
+        if ret == "bool":
+            out.append(f"// Fails with {fault}.")
+            out += [f"fn void? {raw[2:]}({params}) @inline", "{",
+                    f"\tif (!{raw}({args})) return {fault}~;", "}"]
+        else:
+            test = "is_null(result)" if ret.endswith("Id") else "!result"
+            out.append(f"// Fails with {fault}.")
+            out += [f"fn {ret}? {raw[2:]}({params}) @inline", "{",
+                    f"\t{ret} result = {raw}({args});",
+                    f"\tif ({test}) return {fault}~;",
+                    "\treturn result;", "}"]
+        self.wrappers.append(out)
 
     def inline_fn(self, d, tr, out):
         body = next(c for c in d["inner"] if c["kind"] == "CompoundStmt")
@@ -1418,6 +1506,7 @@ def write_variant(include, out, rev, v):
     print(
         f"{v.name}/: {len(written)} files, {n_extern} extern functions, {n_inline} inline functions, {n_types} types"
     )
+    return g.wrappers
 
 
 def main():
@@ -1443,8 +1532,24 @@ def main():
         or "unknown"
     )
 
-    for variant in VARIANTS:
+    wrappers = [
         write_variant(include, Path(args.out) / variant.name, rev, variant)
+        for variant in VARIANTS
+    ]
+    if any(w != wrappers[0] for w in wrappers):
+        raise GenError("the Optional wrappers differ between precisions")
+    lines = [
+        f"// Generated by scripts/gen-binding.py from erincatto/box3d @ {rev}. Do not edit.",
+        "// Optional-returning wrappers for the Box3D functions that report failure through their",
+        "// return value. Shared by both precisions: it only names types they both declare.",
+        "module box3d;",
+        "",
+        FAULTS.rstrip(),
+    ]
+    for w in wrappers[0]:
+        lines += w
+    (Path(args.out) / "optional.c3").write_text("\n".join(lines) + "\n")
+    print(f"optional.c3: {len(wrappers[0])} wrappers")
 
 
 if __name__ == "__main__":

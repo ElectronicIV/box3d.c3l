@@ -360,11 +360,8 @@ extern fn WorldDef default_world_def() @cname("b3DefaultWorldDef");
 // Use this to initialize your explosion definition
 extern fn ExplosionDef default_explosion_def() @cname("b3DefaultExplosionDef");
 
-// Create a world for rigid body simulation. A world contains bodies, shapes, and constraints. You
-// may create up to 128 worlds. Each world is completely independent and may be simulated in
-// parallel.
-// @return the world id.
-extern fn WorldId create_world(WorldDef* def) @cname("b3CreateWorldDoublePrecision");
+// Raw b3CreateWorld; box3d::create_world wraps it in an Optional.
+extern fn WorldId c_create_world(WorldDef* def) @cname("b3CreateWorldDoublePrecision") @private;
 
 // Destroy a world
 extern fn void destroy_world(WorldId world_id) @cname("b3DestroyWorld");

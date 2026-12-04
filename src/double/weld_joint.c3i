@@ -32,9 +32,8 @@ struct WeldJointDef
 // Use this to initialize your joint definition
 extern fn WeldJointDef default_weld_joint_def() @cname("b3DefaultWeldJointDef");
 
-// Create a weld joint
-// @see b3WeldJointDef for details
-extern fn JointId create_weld_joint(WorldId world_id, WeldJointDef* def) @cname("b3CreateWeldJoint");
+// Raw b3CreateWeldJoint; box3d::create_weld_joint wraps it in an Optional.
+extern fn JointId c_create_weld_joint(WorldId world_id, WeldJointDef* def) @cname("b3CreateWeldJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

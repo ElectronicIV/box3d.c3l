@@ -24,9 +24,8 @@ struct MoverJointDef
 // Use this to initialize your joint definition
 extern fn MoverJointDef default_mover_joint_def() @cname("b3DefaultMoverJointDef");
 
-// Create a mover joint.
-// @see b3MoverJointDef for details
-extern fn JointId create_mover_joint(WorldId world_id, MoverJointDef* def) @cname("b3CreateMoverJoint");
+// Raw b3CreateMoverJoint; box3d::create_mover_joint wraps it in an Optional.
+extern fn JointId c_create_mover_joint(WorldId world_id, MoverJointDef* def) @cname("b3CreateMoverJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

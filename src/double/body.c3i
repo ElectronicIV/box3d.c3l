@@ -123,13 +123,8 @@ struct BodyDef
 // Use this to initialize your body definition
 extern fn BodyDef default_body_def() @cname("b3DefaultBodyDef");
 
-// Create a rigid body given a definition. No reference to the definition is retained. So you can
-// create the definition on the stack and pass it as a pointer.
-// {.c}
-// b3BodyDef bodyDef = b3DefaultBodyDef();
-// b3BodyId myBodyId = b3CreateBody(myWorldId, &bodyDef);
-// @warning This function is locked during callbacks.
-extern fn BodyId create_body(WorldId world_id, BodyDef* def) @cname("b3CreateBody");
+// Raw b3CreateBody; box3d::create_body wraps it in an Optional.
+extern fn BodyId c_create_body(WorldId world_id, BodyDef* def) @cname("b3CreateBody") @private;
 
 // Destroy a rigid body given an id. This destroys all shapes and joints attached to the body.
 // Do not keep references to the associated shapes and joints.

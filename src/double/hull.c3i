@@ -158,32 +158,26 @@ struct BoxHull
 
 // ---- Functions
 
-// Create a tessellated cylinder as a hull.
-extern fn HullData* create_cylinder(float height, float radius, float y_offset, int sides) @cname("b3CreateCylinder");
+// Raw b3CreateCylinder; box3d::create_cylinder wraps it in an Optional.
+extern fn HullData* c_create_cylinder(float height, float radius, float y_offset, int sides) @cname("b3CreateCylinder") @private;
 
-// Create a tessellated cone as a hull.
-extern fn HullData* create_cone(float height, float radius1, float radius2, int slices) @cname("b3CreateCone");
+// Raw b3CreateCone; box3d::create_cone wraps it in an Optional.
+extern fn HullData* c_create_cone(float height, float radius1, float radius2, int slices) @cname("b3CreateCone") @private;
 
-// Create a rock shaped hull.
-extern fn HullData* create_rock(float radius) @cname("b3CreateRock");
+// Raw b3CreateRock; box3d::create_rock wraps it in an Optional.
+extern fn HullData* c_create_rock(float radius) @cname("b3CreateRock") @private;
 
-// Hull of 32 pseudo random points on a sphere. From the convex pile hull in PEEL.
-extern fn HullData* create_complex_hull(float radius) @cname("b3CreateComplexHull");
+// Raw b3CreateComplexHull; box3d::create_complex_hull wraps it in an Optional.
+extern fn HullData* c_create_complex_hull(float radius) @cname("b3CreateComplexHull") @private;
 
-// Create a generic convex hull from a point cloud. Fails on degenerate input such as fewer than four
-// points, coplanar points, or a hull thinner than the larger of B3_LINEAR_SLOP and 0.1% of its largest
-// extent. Also fails if B3_MAX_HULL_VERTICES, B3_MAX_HULL_FACES, or B3_MAX_HULL_EDGES is exceeded.
-// @param points the point cloud
-// @param pointCount the number of points
-// @param maxVertexCount the vertex limit of the result, clamped to [4, B3_MAX_HULL_VERTICES]
-// @return the hull or NULL on failure. Free it with b3DestroyHull.
-extern fn HullData* create_hull(Vec3* points, int point_count, int max_vertex_count) @cname("b3CreateHull");
+// Raw b3CreateHull; box3d::create_hull wraps it in an Optional.
+extern fn HullData* c_create_hull(Vec3* points, int point_count, int max_vertex_count) @cname("b3CreateHull") @private;
 
-// Deep clone a hull.
-extern fn HullData* clone_hull(HullData* hull) @cname("b3CloneHull");
+// Raw b3CloneHull; box3d::clone_hull wraps it in an Optional.
+extern fn HullData* c_clone_hull(HullData* hull) @cname("b3CloneHull") @private;
 
-// Clone and transform a hull. Supports non-uniform and mirroring scale.
-extern fn HullData* clone_and_transform_hull(HullData* original, Transform transform, Vec3 scale) @cname("b3CloneAndTransformHull");
+// Raw b3CloneAndTransformHull; box3d::clone_and_transform_hull wraps it in an Optional.
+extern fn HullData* c_clone_and_transform_hull(HullData* original, Transform transform, Vec3 scale) @cname("b3CloneAndTransformHull") @private;
 
 // Destroy a hull. NULL is ignored.
 extern fn void destroy_hull(HullData* hull) @cname("b3DestroyHull");

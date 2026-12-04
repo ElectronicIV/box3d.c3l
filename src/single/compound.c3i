@@ -270,14 +270,14 @@ extern fn CompoundSphere get_compound_sphere(CompoundData* compound, int index) 
 // Access the compound material array.
 extern fn SurfaceMaterial* get_compound_materials(CompoundData* compound) @cname("b3GetCompoundMaterials");
 
-// Create a compound shape. All input data in the definition is cloned into the resulting compound.
-extern fn CompoundData* create_compound(CompoundDef* def) @cname("b3CreateCompound");
+// Raw b3CreateCompound; box3d::create_compound wraps it in an Optional.
+extern fn CompoundData* c_create_compound(CompoundDef* def) @cname("b3CreateCompound") @private;
 
 // Destroy a compound shape.
 extern fn void destroy_compound(CompoundData* compound) @cname("b3DestroyCompound");
 
-// Cast serialized bytes into a compound and validate. Returns null if invalid.
-extern fn CompoundData* validate_compound(char* bytes, int byte_count) @cname("b3ValidateCompound");
+// Raw b3ValidateCompound; box3d::validate_compound wraps it in an Optional.
+extern fn CompoundData* c_validate_compound(char* bytes, int byte_count) @cname("b3ValidateCompound") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

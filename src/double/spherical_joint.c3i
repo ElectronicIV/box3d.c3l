@@ -56,9 +56,8 @@ struct SphericalJointDef
 // Use this to initialize your joint definition.
 extern fn SphericalJointDef default_spherical_joint_def() @cname("b3DefaultSphericalJointDef");
 
-// Create a spherical joint
-// @see b3SphericalJointDef for details
-extern fn JointId create_spherical_joint(WorldId world_id, SphericalJointDef* def) @cname("b3CreateSphericalJoint");
+// Raw b3CreateSphericalJoint; box3d::create_spherical_joint wraps it in an Optional.
+extern fn JointId c_create_spherical_joint(WorldId world_id, SphericalJointDef* def) @cname("b3CreateSphericalJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

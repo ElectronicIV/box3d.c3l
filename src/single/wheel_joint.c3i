@@ -72,9 +72,8 @@ struct WheelJointDef
 // Use this to initialize your joint definition
 extern fn WheelJointDef default_wheel_joint_def() @cname("b3DefaultWheelJointDef");
 
-// Create a wheel joint.
-// @see b3WheelJointDef for details.
-extern fn JointId create_wheel_joint(WorldId world_id, WheelJointDef* def) @cname("b3CreateWheelJoint");
+// Raw b3CreateWheelJoint; box3d::create_wheel_joint wraps it in an Optional.
+extern fn JointId c_create_wheel_joint(WorldId world_id, WheelJointDef* def) @cname("b3CreateWheelJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

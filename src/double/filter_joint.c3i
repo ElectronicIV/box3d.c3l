@@ -17,9 +17,8 @@ struct FilterJointDef
 // Use this to initialize your joint definition
 extern fn FilterJointDef default_filter_joint_def() @cname("b3DefaultFilterJointDef");
 
-// Create a filter joint.
-// @see b3FilterJointDef for details
-extern fn JointId create_filter_joint(WorldId world_id, FilterJointDef* def) @cname("b3CreateFilterJoint");
+// Raw b3CreateFilterJoint; box3d::create_filter_joint wraps it in an Optional.
+extern fn JointId c_create_filter_joint(WorldId world_id, FilterJointDef* def) @cname("b3CreateFilterJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 

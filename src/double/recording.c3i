@@ -68,15 +68,11 @@ extern fn Recording* create_recording(int byte_capacity) @cname("b3CreateRecordi
 // @param recording may be NULL
 extern fn void destroy_recording(Recording* recording) @cname("b3DestroyRecording");
 
-// Save the recording buffer to a file. Returns true on success.
-// @param recording the recording to save
-// @param path file path to write
-extern fn bool save_recording_to_file(Recording* recording, ZString path) @cname("b3SaveRecordingToFile");
+// Raw b3SaveRecordingToFile; box3d::save_recording_to_file wraps it in an Optional.
+extern fn bool c_save_recording_to_file(Recording* recording, ZString path) @cname("b3SaveRecordingToFile") @private;
 
-// Load a recording from a file. Returns NULL on failure (file not found, wrong magic).
-// The caller owns the returned recording and must destroy it with b3DestroyRecording.
-// @param path file path to read
-extern fn Recording* load_recording_from_file(ZString path) @cname("b3LoadRecordingFromFile");
+// Raw b3LoadRecordingFromFile; box3d::load_recording_from_file wraps it in an Optional.
+extern fn Recording* c_load_recording_from_file(ZString path) @cname("b3LoadRecordingFromFile") @private;
 
 // Replay a recording from memory and verify it reproduces the same world-state hashes.
 // Stands up a fresh world, restores the seed snapshot, replays every op, and checks each embedded
@@ -86,14 +82,8 @@ extern fn Recording* load_recording_from_file(ZString path) @cname("b3LoadRecord
 // @param workerCount reserved for future multithreaded replay; pass 1 for now
 extern fn bool validate_replay(void* data, int size, int worker_count) @cname("b3ValidateReplay");
 
-// Create a player over a recording. Owns a private copy of the bytes.
-// @param data pointer to recording bytes
-// @param size byte count of the recording
-// @param workerCount worker count for the replay world; pass 1 to match a serial recording.
-// Replaying at a different count re-partitions the constraint graph, so the StateHash check
-// becomes a cross-thread determinism test. Adjustable later with b3RecPlayer_SetWorkerCount.
-// @return a new player, or NULL on bad header or deserialization failure
-extern fn RecPlayer* create_player(void* data, int size, int worker_count) @cname("b3CreatePlayer");
+// Raw b3CreatePlayer; box3d::create_player wraps it in an Optional.
+extern fn RecPlayer* c_create_player(void* data, int size, int worker_count) @cname("b3CreatePlayer") @private;
 
 // Destroy the player and free all memory. Restores the previous global length scale.
 extern fn void destroy_player(RecPlayer* player) @cname("b3DestroyPlayer");

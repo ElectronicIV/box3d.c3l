@@ -193,31 +193,26 @@ struct Mesh
 
 // ---- Functions
 
-// Create a grid mesh along the x and z axes.
-// @param xCount the number of rows in the x direction
-// @param zCount the number of rows in the z direction
-// @param cellWidth the width of each cell
-// @param materialCount the number of materials to generate
-// @param identifyEdges compute adjacency information
-extern fn MeshData* create_grid_mesh(int x_count, int z_count, float cell_width, int material_count, bool identify_edges) @cname("b3CreateGridMesh");
+// Raw b3CreateGridMesh; box3d::create_grid_mesh wraps it in an Optional.
+extern fn MeshData* c_create_grid_mesh(int x_count, int z_count, float cell_width, int material_count, bool identify_edges) @cname("b3CreateGridMesh") @private;
 
-// Create a wave mesh along the x and z axes.
-extern fn MeshData* create_wave_mesh(int x_count, int z_count, float cell_width, float amplitude, float row_frequency, float column_frequency) @cname("b3CreateWaveMesh");
+// Raw b3CreateWaveMesh; box3d::create_wave_mesh wraps it in an Optional.
+extern fn MeshData* c_create_wave_mesh(int x_count, int z_count, float cell_width, float amplitude, float row_frequency, float column_frequency) @cname("b3CreateWaveMesh") @private;
 
-// Create a torus mesh.
-extern fn MeshData* create_torus_mesh(int radial_resolution, int tubular_resolution, float radius, float thickness) @cname("b3CreateTorusMesh");
+// Raw b3CreateTorusMesh; box3d::create_torus_mesh wraps it in an Optional.
+extern fn MeshData* c_create_torus_mesh(int radial_resolution, int tubular_resolution, float radius, float thickness) @cname("b3CreateTorusMesh") @private;
 
-// Create a box mesh.
-extern fn MeshData* create_box_mesh(Vec3 center, Vec3 extent, bool identify_edges) @cname("b3CreateBoxMesh");
+// Raw b3CreateBoxMesh; box3d::create_box_mesh wraps it in an Optional.
+extern fn MeshData* c_create_box_mesh(Vec3 center, Vec3 extent, bool identify_edges) @cname("b3CreateBoxMesh") @private;
 
-// Create a hollow box mesh.
-extern fn MeshData* create_hollow_box_mesh(Vec3 center, Vec3 extent) @cname("b3CreateHollowBoxMesh");
+// Raw b3CreateHollowBoxMesh; box3d::create_hollow_box_mesh wraps it in an Optional.
+extern fn MeshData* c_create_hollow_box_mesh(Vec3 center, Vec3 extent) @cname("b3CreateHollowBoxMesh") @private;
 
-// Create a platform mesh. A truncated pyramid.
-extern fn MeshData* create_platform_mesh(Vec3 center, float height, float top_width, float bottom_width) @cname("b3CreatePlatformMesh");
+// Raw b3CreatePlatformMesh; box3d::create_platform_mesh wraps it in an Optional.
+extern fn MeshData* c_create_platform_mesh(Vec3 center, float height, float top_width, float bottom_width) @cname("b3CreatePlatformMesh") @private;
 
-// Create a generic mesh.
-extern fn MeshData* create_mesh(MeshDef* def, int* degenerate_triangle_indices, int degenerate_capacity) @cname("b3CreateMesh");
+// Raw b3CreateMesh; box3d::create_mesh wraps it in an Optional.
+extern fn MeshData* c_create_mesh(MeshDef* def, int* degenerate_triangle_indices, int degenerate_capacity) @cname("b3CreateMesh") @private;
 
 // Destroy a mesh.
 extern fn void destroy_mesh(MeshData* mesh) @cname("b3DestroyMesh");

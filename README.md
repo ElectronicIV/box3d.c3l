@@ -58,6 +58,37 @@ exact C symbol.
 - Constants drop `B3_`. The ones that depend on the length unit are macros.
 - Callbacks are `fn` aliases. Function pointer fields get a named alias.
 
+## Error handling
+
+The Box3D functions that report failure through their return value return a C3 Optional instead:
+
+| Fault                    | Returned by                                                                                    | When                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `box3d::INVALID_INPUT`   | every `create_*` returning an id: `create_world`, `create_body`, shapes, joints                | invalid def, locked world (in a callback), limit reached |
+| `box3d::GEOMETRY_FAILED` | `create_hull`, `create_mesh`, `create_compound`, `clone_hull`, the procedural hulls and meshes | degenerate or too complex input                          |
+| `box3d::IO_ERROR`        | `load_height_field`, `load_recording_from_file`, `save_recording_to_file`                      | missing file, unwritable path, wrong content             |
+| `box3d::INVALID_DATA`    | `validate_compound`, `create_player`                                                           | serialized bytes fail validation                         |
+
+```c3
+// Adds a rock made from a point cloud. The shape references the hull: keep it alive.
+fn HullData*? add_rock(WorldId world, Vec3[] points)
+{
+	BodyDef body_def = box3d::default_body_def();
+	BodyId body = box3d::create_body(world, &body_def)!;      // ! passes the fault up
+	HullData* hull = box3d::create_hull(points.ptr, points.len, 32)!;
+	ShapeDef shape_def = box3d::default_shape_def();
+	box3d::create_hull_shape(body, &shape_def, hull)!;
+	return hull;
+}
+
+if (catch err = add_rock(world, points)) io::printfn("no rock: %s", err); // box3d::GEOMETRY_FAILED
+```
+
+Box3D gives no detail beyond failure, so there is one fault per kind of failure; for invalid input
+it logs the reason through `box3d::set_log_fcn`. The raw C functions are kept as `c_<name>`, private
+to the module. Everything else keeps its C signature: a stale or destroyed id is a programmer error
+that Box3D only asserts on in debug builds.
+
 ## Use (git submodule)
 
 ```sh
@@ -96,22 +127,22 @@ import box3d;
 fn void main() {
 	  WorldDef world_def = box3d::default_world_def();
 	  world_def.gravity  = { 0.0f, -10.0f, 0.0f };
-	  WorldId  world     = box3d::create_world(&world_def);
+	  WorldId  world     = box3d::create_world(&world_def)!!;
 		defer box3d::destroy_world(world);
 
 	  ShapeDef shape_def = box3d::default_shape_def();
 
 	  BodyDef ground_def = box3d::default_body_def();
-	  BodyId  ground     = box3d::create_body(world, &ground_def);
+	  BodyId  ground     = box3d::create_body(world, &ground_def)!!;
 	  BoxHull ground_box = box3d::make_box_hull(20.0f, 1.0f, 20.0f);
-	  box3d::create_hull_shape(ground, &shape_def, &ground_box.base);
+	  box3d::create_hull_shape(ground, &shape_def, &ground_box.base)!!;
 
 	  BodyDef body_def  = box3d::default_body_def();
 	  body_def.type     = DYNAMIC;
 	  body_def.position = { 0.0f, 4.0f, 0.0f };
-	  BodyId  body      = box3d::create_body(world, &body_def);
+	  BodyId  body      = box3d::create_body(world, &body_def)!!;
 	  BoxHull cube      = box3d::make_cube_hull(0.5f);
-	  box3d::create_hull_shape(body, &shape_def, &cube.base);
+	  box3d::create_hull_shape(body, &shape_def, &cube.base)!!;
 
 	  for (int i = 0; i < 120; i++) {
         world::step(world, 1.0f / 60.0f, 4);

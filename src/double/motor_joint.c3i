@@ -47,9 +47,8 @@ struct MotorJointDef
 // Use this to initialize your joint definition
 extern fn MotorJointDef default_motor_joint_def() @cname("b3DefaultMotorJointDef");
 
-// Create a motor joint
-// @see b3MotorJointDef for details
-extern fn JointId create_motor_joint(WorldId world_id, MotorJointDef* def) @cname("b3CreateMotorJoint");
+// Raw b3CreateMotorJoint; box3d::create_motor_joint wraps it in an Optional.
+extern fn JointId c_create_motor_joint(WorldId world_id, MotorJointDef* def) @cname("b3CreateMotorJoint") @private;
 
 // ---- Layout checks: sizes and alignments measured from the C headers on this host
 
