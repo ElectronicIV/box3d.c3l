@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Generate the C3 binding for Box3D from its C headers.
 
-Reads clang's JSON AST of box3d/box3d.h, once per precision, and writes into src/single/ and
-src/double/:
-  box3d.c3i         types, constants and extern functions
-  box3d_inline.c3   the header's static inline functions, translated to C3
-                    (an interface file may not contain function bodies)
-Each file's module line is gated on the BOX3D_DOUBLE_PRECISION feature, so a build compiles one set.
+Reads clang's JSON AST of box3d/box3d.h, once per precision, and writes src/single/ and
+src/double/ (both entirely generated):
+  <group>.c3i          types, constants and extern functions
+  <group>_inline.c3    the header's static inline functions, translated to C3
+                       (an interface file may not contain function bodies)
+<group> is the Doxygen group Box3D files a declaration under (body, world, hull, ...), else its
+header. b3Topic_Method functions go in module box3d::topic as method (b3Body_GetPosition ->
+box3d::body::get_position); everything else is in module box3d. Each module line is gated on
+the BOX3D_DOUBLE_PRECISION feature, so a build compiles one precision.
 
 Usage: scripts/gen-binding.py [--include DIR]
 DIR is the Box3D include directory. It defaults to $BOX3D_WORK/src/include, i.e. the checkout
@@ -130,6 +133,9 @@ LIBC_CALLS = {
 
 # Object-like macros that are configuration switches, not API.
 SKIP_MACROS = {"B3_ENABLE_VALIDATION"}
+
+# Headers whose declarations without a Doxygen group are filed by a group named in them.
+TOPIC_HEADERS = {"types"}
 
 # Function-like macros have no AST; these are their hand-written C3 equivalents.
 EXTRA_MACROS = """\
@@ -259,7 +265,7 @@ def header_macros(wrapper, cflags):
         capture_output=True,
         text=True,
     ).stdout
-    names, renames, cur = [], {}, ""
+    names, renames, cur = {}, {}, ""
     for line in out.splitlines():
         m = re.match(r'# \d+ "([^"]*)"', line)
         if m:
@@ -276,7 +282,7 @@ def header_macros(wrapper, cflags):
             and m.group(1) not in SKIP_MACROS
             and m.group(1) not in names
         ):
-            names.append(m.group(1))
+            names[m.group(1)] = cur
     return names, renames
 
 
@@ -302,6 +308,31 @@ def macro_compiles(name, cflags, tmp):
 
 
 _source_cache = {}
+_group_cache = {}
+
+
+def doxygen_groups(path):
+    """(group ranges, ingroup tags) of a header: ranges are (begin, end, name) byte offsets of
+    @defgroup/@addtogroup ... @{ ... @} blocks; tags map the offset where a /// comment block
+    ends to the group its @ingroup names."""
+    if path in _group_cache:
+        return _group_cache[path]
+    text = Path(path).read_bytes().decode()
+    ranges, stack, tags = [], [], {}
+    for m in re.finditer(r"@(?:defgroup|addtogroup)\s+(\w+)|@\{|@\}", text):
+        if m.group(1):
+            stack.append([m.group(1), None])
+        elif m.group(0) == "@{" and stack and stack[-1][1] is None:
+            stack[-1][1] = m.end()
+        elif m.group(0) == "@}" and stack:
+            name, begin = stack.pop()
+            ranges.append((begin or 0, m.start(), name))
+    for m in re.finditer(r"(?:^[ \t]*///.*\n)+", text, re.M):
+        t = re.search(r"@ingroup\s+(\w+)", m.group(0))
+        if t:
+            tags[m.end()] = t.group(1)
+    _group_cache[path] = (ranges, tags)
+    return ranges, tags
 
 
 def source_text(loc):
@@ -517,7 +548,6 @@ class Translator:
     def __init__(self, gen):
         self.gen = gen
         self.types = gen.types
-        self.libc_used = {}
 
     # -- expressions return (text, precedence)
 
@@ -569,15 +599,15 @@ class Translator:
         if k == "ParmVarDecl" or (k == "VarDecl" and not name.startswith("b3")):
             return self.gen.local(name), P_ATOM
         if k == "VarDecl":
-            return const_name(name), P_ATOM
+            return self.gen.qualify(None, const_name(name)), P_ATOM
         if k == "EnumConstantDecl":
             return self.gen.enum_consts[name], P_POSTFIX
         if k == "FunctionDecl":
             if name.startswith("b3"):
-                return self.gen.fn_name(name), P_ATOM
+                return self.gen.fn_ref(name), P_ATOM
             if name in LIBC_CALLS:
                 return LIBC_CALLS[name], P_ATOM
-            self.libc_used[name] = d["type"]["qualType"]
+            self.gen.section("libc")[name] = d["type"]["qualType"]
             return name, P_ATOM
         raise GenError(f"unsupported reference to {k} {name}")
 
@@ -833,14 +863,18 @@ class Generator:
         self.enum_consts = {}  # C enumerator -> C3 expression
         self.size_checks = []  # (c3 name, C type expression)
         self.alias_names = set()  # aliases made up for function pointer fields
-        self.fn_names = set()  # C3 names of all functions; locals must not shadow them
+        self.module_fns = {}  # module (None = box3d) -> C3 names of its functions
+        self.sections = {}  # (file, module, kind) -> list of lines (dict for "libc")
+        self.place = (None, None)  # (file, module) of the declaration being emitted
         self.pre_aliases = []  # aliases the record being emitted needs
 
     def load(self):
         wrapper = Path(self.tmp) / "box3d_wrapper.c"
         wrapper.write_text('#include "box3d/box3d.h"\n')
-        macros, self.renames = header_macros(str(wrapper), self.cflags)
-        self.macros = [m for m in macros if macro_compiles(m, self.cflags, self.tmp)]
+        self.macro_header, self.renames = header_macros(str(wrapper), self.cflags)
+        self.macros = [
+            m for m in self.macro_header if macro_compiles(m, self.cflags, self.tmp)
+        ]
         probes = "".join(
             f"void b3probe_{m}(void) {{ __auto_type v = ( {m} ); (void)v; }}\n"
             for m in self.macros
@@ -869,15 +903,78 @@ class Generator:
             if d.get("name", "").startswith("b3") and not d.get("isImplicit")
         ]
 
-    def fn_name(self, cname):
-        """C3 name of a function; a renamed one (b3CreateWorld -> b3CreateWorldDoublePrecision in
-        double precision builds) keeps the name it is called by in C."""
-        return fn_name(self.renames.get(cname, cname))
+    def fn_place(self, cname):
+        """(module, C3 name) of a function. b3Topic_Method goes to module box3d::topic as
+        method; anything else stays in box3d (module None). A renamed function
+        (b3CreateWorld -> b3CreateWorldDoublePrecision in double precision builds) keeps the
+        name it is called by in C."""
+        orig = self.renames.get(cname, cname)
+        m = re.fullmatch(r"b3([A-Za-z0-9]+)_(\w+)", orig)
+        if m:
+            return snake(m.group(1)), ident(m.group(2))
+        return None, fn_name(orig)
+
+    def qualify(self, module, name):
+        """How code in the current module refers to name in module."""
+        if module == self.place[1]:
+            return name
+        return f"{module or 'box3d'}::{name}"
+
+    def fn_ref(self, cname):
+        return self.qualify(*self.fn_place(cname))
+
+    def topic_of(self, cname):
+        """The group whose words appear in a name, longest first: b3HullData -> hull,
+        b3HeightFieldDef -> height_field. None if no group matches."""
+        words = camel_words(strip_b3(cname)[0].upper() + strip_b3(cname)[1:])
+        best = None
+        for topic, tw in self.topics.items():
+            for i in range(len(words) - len(tw) + 1):
+                if words[i : i + len(tw)] == tw:
+                    key = (len(tw), -i)
+                    if best is None or key > best[0]:
+                        best = (key, topic)
+        return best[1] if best else None
+
+    def file_of(self, d):
+        """Output file of a declaration: its Doxygen group (@ingroup, or the @{ @} block around
+        it), else for types.h a group named in it (b3HullData -> hull), else its header."""
+        rng = d.get("range", {}).get("begin", {})
+        begin = rng.get("expansionLoc", rng).get("offset")
+        return self.file_at(self.decl_file(d), begin, d["name"])
+
+    def macro_file(self, name):
+        path = self.macro_header[name]
+        m = re.search(rb"#\s*define\s+" + name.encode() + rb"\b", Path(path).read_bytes())
+        # B3_HULL_VERSION -> HullVersion, to match group names like a type name
+        camel = "b3" + "".join(w.capitalize() for w in name[len("B3_") :].split("_"))
+        return self.file_at(path, m.start() if m else None, camel)
+
+    def file_at(self, path, begin, name):
+        ranges, tags = doxygen_groups(path)
+        if begin is not None:
+            text = Path(path).read_bytes()
+            line_start = text.rfind(b"\n", 0, begin) + 1
+            if line_start in tags:
+                return tags[line_start]
+            inner = [r for r in ranges if r[0] <= begin < r[1]]
+            if inner:
+                return max(inner, key=lambda r: r[0])[2]
+        header = Path(path).stem
+        if header in TOPIC_HEADERS:
+            return self.topic_of(self.renames.get(name, name)) or header
+        return header
+
+    def section(self, kind, file=None, module=None):
+        if file is None:
+            file, module = self.place
+        default = {} if kind == "libc" else []
+        return self.sections.setdefault((file, module, kind), default)
 
     def local(self, name):
         """A parameter or local variable name; C3 does not let it shadow a function."""
         s = ident(name)
-        return s + "_" if s in self.fn_names else s
+        return s + "_" if s in self.module_fns.get(self.place[1], ()) else s
 
     def decl_file(self, d):
         loc = d.get("loc", {})
@@ -896,9 +993,15 @@ class Generator:
             ):
                 self.types.fn_aliases.add(d["name"])
 
-        self.fn_names = {
-            self.fn_name(d["name"]) for d in header_decls if d["kind"] == "FunctionDecl"
-        }
+        self.topics = {}
+        for path in {self.decl_file(d) for d in header_decls}:
+            ranges, tags = doxygen_groups(path)
+            for g in [r[2] for r in ranges] + list(tags.values()):
+                self.topics[g] = [w.capitalize() for w in g.split("_")]
+        for d in header_decls:
+            if d["kind"] == "FunctionDecl":
+                mod, name = self.fn_place(d["name"])
+                self.module_fns.setdefault(mod, set()).add(name)
         complete = {
             d["name"]
             for d in header_decls
@@ -906,39 +1009,47 @@ class Generator:
         }
         self.records = {type_name(n) for n in complete}
 
-        types_out, fns_out, inline_out, const_out = [], [], [], []
         seen_records = set()
         for d in header_decls:
             k = d["kind"]
+            if k == "FunctionDecl":
+                mod, _ = self.fn_place(d["name"])
+                self.place = (self.file_of(d), mod)
+                if any(c["kind"] == "CompoundStmt" for c in d.get("inner", [])):
+                    self.inline_fn(d, tr, self.section("inline"))
+                else:
+                    self.extern_fn(d, self.section("fns"))
+                continue
+            self.place = (self.file_of(d), None)
             if k == "RecordDecl":
                 if d.get("completeDefinition") and d["name"] not in seen_records:
                     seen_records.add(d["name"])
-                    self.record(d, types_out)
+                    self.record(d, self.section("types"))
             elif k == "EnumDecl":
-                self.enum(d, types_out)
+                self.enum(d, self.section("types"))
             elif k == "TypedefDecl":
-                self.typedef(d, types_out)
-            elif k == "FunctionDecl":
-                if any(c["kind"] == "CompoundStmt" for c in d.get("inner", [])):
-                    self.inline_fn(d, tr, inline_out)
-                else:
-                    self.extern_fn(d, fns_out)
+                self.typedef(d, self.section("types"))
             elif k == "VarDecl":
-                self.static_const(d, tr, const_out)
+                self.static_const(d, tr, self.section("consts"))
 
-        macro_out = []
         for d in self.decls:
             if d["kind"] == "FunctionDecl" and d["name"].startswith("b3probe_"):
-                self.macro(d, tr, macro_out)
+                mname = d["name"][len("b3probe_") :]
+                self.place = (self.macro_file(mname), None)
+                self.macro(d, tr, self.section("macros"))
+        self.section("extra_macros", "id", None).append(EXTRA_MACROS.rstrip())
 
-        sizes = self.measure_sizes()
-        return types_out, fns_out, inline_out, const_out, macro_out, sizes, tr.libc_used
+        for name, s, a, place in self.measure_sizes():
+            self.section("asserts", *place).append(
+                f"$assert {name}::size == {s} && {name}::alignment == {a};"
+            )
+        return self.sections
 
     # -- records
 
     def record(self, d, out):
         name = type_name(d["name"])
-        self.size_checks.append((name, d["name"]))
+        self.size_checks.append((name, d["name"], self.place))
         comment = [f"// {ln}" for ln in comment_lines(d)]
         out.append("")
         fields = [f for f in d.get("inner", []) if f["kind"] == "FieldDecl"]
@@ -1062,7 +1173,7 @@ class Generator:
                 out.append(f"\t{m} = {txt or v},")
             self.enum_consts[c["name"]] = f"{name}.{m}"
         out.append("}")
-        self.size_checks.append((name, f"enum {cname}"))
+        self.size_checks.append((name, f"enum {cname}", self.place))
 
     # -- typedefs
 
@@ -1112,7 +1223,7 @@ class Generator:
         out.append("")
         emit_comment(out, d)
         out.append(
-            f'extern fn {self.ret(d)} {self.fn_name(d["name"])}({self.params(d)}) @cname("{d["name"]}");'
+            f'extern fn {self.ret(d)} {self.fn_place(d["name"])[1]}({self.params(d)}) @cname("{d["name"]}");'
         )
 
     def inline_fn(self, d, tr, out):
@@ -1124,7 +1235,7 @@ class Generator:
         )
         out.append("")
         emit_comment(out, d)
-        out.append(f"fn {self.ret(d)} {self.fn_name(d['name'])}({self.params(d)}){attrs}")
+        out.append(f"fn {self.ret(d)} {self.fn_place(d['name'])[1]}({self.params(d)}){attrs}")
         out.append("{")
         tr.stmt(body, "\t", out)
         out.append("}")
@@ -1159,7 +1270,7 @@ class Generator:
     def measure_sizes(self):
         probe = Path(self.tmp) / "size_probe.c"
         lines = ["#include <stdio.h>", '#include "box3d/box3d.h"', "int main(void) {"]
-        for c3, ct in self.size_checks:
+        for c3, ct, _ in self.size_checks:
             lines.append(
                 f'\tprintf("%s %zu %zu\\n", "{c3}", sizeof({ct}), _Alignof({ct}));'
             )
@@ -1177,11 +1288,12 @@ class Generator:
             check=True,
         )
         res = []
-        for ln in subprocess.run(
+        lines = subprocess.run(
             [str(exe)], check=True, capture_output=True, text=True
-        ).stdout.splitlines():
+        ).stdout.splitlines()
+        for ln, (_, _, place) in zip(lines, self.size_checks):
             n, s, a = ln.split()
-            res.append((n, int(s), int(a)))
+            res.append((n, int(s), int(a), place))
         return res
 
 
@@ -1232,56 +1344,79 @@ VARIANTS = [
 ]
 
 
+# Sections of an interface file, in order, with their heading.
+SECTIONS = [
+    ("macros", "Constants (from #define)"),
+    ("extra_macros", "Macros"),
+    ("types", "Types"),
+    ("consts", "Constants (static const)"),
+    ("fns", "Functions"),
+    ("asserts", "Layout checks: sizes and alignments measured from the C headers on this host"),
+]
+
+
 def write_variant(include, out, rev, v):
     with tempfile.TemporaryDirectory() as tmp:
         g = Generator(str(include), tmp, v.defines)
         g.load()
-        types_out, fns_out, inline_out, const_out, macro_out, sizes, libc = g.generate()
+        sections = g.generate()
 
     head = [
         f"// Generated by scripts/gen-binding.py from erincatto/box3d @ {rev} ({v.name} precision). Do not edit.",
         f"// Compiled when the BOX3D_DOUBLE_PRECISION feature is {v.feature_state}.",
-        f"module box3d @feat({v.feat});",
     ]
 
-    c3i = (
-        head
-        + ["", "// ---- Constants (from #define)", ""]
-        + macro_out
-        + ["", EXTRA_MACROS.rstrip()]
-    )
-    c3i += ["", "// ---- Types"] + types_out
-    c3i += ["", "", "// ---- Constants (static const)"] + const_out
-    c3i += ["", "", "// ---- Functions"] + fns_out
-    c3i += [
-        "",
-        "",
-        "// ---- Layout checks: sizes and alignments measured from the C headers on this host.",
-    ]
-    c3i += [f"$assert {n}::size == {s} && {n}::alignment == {a};" for n, s, a in sizes]
+    def modules(file, kinds):
+        mods = {m for (f, m, k), lines in sections.items() if f == file and k in kinds and lines}
+        return sorted(mods, key=lambda m: (m is not None, m or ""))
+
+    def module_line(mod):
+        return f"module box3d{'::' + mod if mod else ''} @feat({v.feat});"
+
     out.mkdir(parents=True, exist_ok=True)
-    (out / "box3d.c3i").write_text("\n".join(c3i) + "\n")
-
-    inl = head[:2] + [
-        "// The static inline functions of the Box3D headers, translated to C3.",
-        head[2],
-        "import std::math;",
-    ]
-    if libc:
-        inl.append("")
-        for name, qt in sorted(libc.items()):
-            m = re.fullmatch(r"(.*?)\s*\((.*)\)", qt)
-            ps = ", ".join(
-                f"{g.types.c3(p)} x{i}" for i, p in enumerate(split_params(m.group(2)))
-            )
-            inl.append(f"extern fn {g.types.c3(m.group(1))} {name}({ps}) @private;")
-    inl += inline_out
-    (out / "box3d_inline.c3").write_text("\n".join(inl) + "\n")
-
-    n_extern = sum(1 for ln in fns_out if ln.startswith("extern fn"))
-    n_inline = sum(1 for ln in inline_out if ln.startswith("fn "))
+    for old in [*out.glob("*.c3i"), *out.glob("*.c3")]:  # the directory is all generated
+        old.unlink()
+    n_extern = n_inline = n_types = 0
+    written = []
+    for file in sorted({f for f, _, _ in sections}):
+        iface = []
+        for mod in modules(file, {k for k, _ in SECTIONS}):
+            iface += ["", module_line(mod)]
+            for kind, title in SECTIONS:
+                lines = sections.get((file, mod, kind))
+                if lines:
+                    iface += ["", f"// ---- {title}"] + ([""] if lines[0] else []) + lines
+        if iface:
+            (out / f"{file}.c3i").write_text("\n".join(head + iface) + "\n")
+            written.append(f"{file}.c3i")
+        inl = []
+        for mod in modules(file, {"inline"}):
+            body = sections[(file, mod, "inline")]
+            uses_math = any("math::" in ln for ln in body)
+            # Only where needed: std::math declares its own Vec3/Matrix3, which clash with
+            # box3d's inside a submodule.
+            inl += ["", module_line(mod)] + (["import std::math;"] if uses_math else [])
+            libc = sections.get((file, mod, "libc"))
+            if libc:
+                inl.append("")
+                for name, qt in sorted(libc.items()):
+                    m = re.fullmatch(r"(.*?)\s*\((.*)\)", qt)
+                    ps = ", ".join(
+                        f"{g.types.c3(p)} x{i}" for i, p in enumerate(split_params(m.group(2)))
+                    )
+                    inl.append(f"extern fn {g.types.c3(m.group(1))} {name}({ps}) @private;")
+            inl += body
+        if inl:
+            inline_head = head + ["// Static inline functions of the Box3D headers, translated to C3."]
+            (out / f"{file}_inline.c3").write_text("\n".join(inline_head + inl) + "\n")
+            written.append(f"{file}_inline.c3")
+        for (f, _, k), lines in sections.items():
+            if f == file:
+                n_extern += k == "fns" and sum(1 for ln in lines if ln.startswith("extern fn"))
+                n_inline += k == "inline" and sum(1 for ln in lines if ln.startswith("fn "))
+                n_types += k == "asserts" and len(lines)
     print(
-        f"{v.name}/box3d.c3i: {n_extern} functions, {len(sizes)} types; {v.name}/box3d_inline.c3: {n_inline} functions"
+        f"{v.name}/: {len(written)} files, {n_extern} extern functions, {n_inline} inline functions, {n_types} types"
     )
 
 

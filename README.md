@@ -16,34 +16,41 @@ inline math and helper functions translated to C3. Single and double precision.
   `$assert`, so a header change that breaks layout fails at compile time.
 - Layout:
 
-  | File                              | Contents                                                             |
-  | --------------------------------- | -------------------------------------------------------------------- |
-  | `src/<precision>/box3d.c3i`       | Types, constants and extern functions                                |
-  | `src/<precision>/box3d_inline.c3` | Inline functions (an interface file may not contain function bodies) |
-  | `scripts/gen-binding.py`          | Generator for all four files                                         |
-  | `scripts/build-box3d.*`           | Build Box3D into `linked-libs/<platform>/`                           |
+  | Path                                | Contents                                                        |
+  | ----------------------------------- | --------------------------------------------------------------- |
+  | `src/<precision>/<group>.c3i`       | Types, constants and extern functions of one group              |
+  | `src/<precision>/<group>_inline.c3` | Its inline functions (an interface file may not contain bodies) |
+  | `scripts/gen-binding.py`            | Generator for everything under `src/<precision>/`               |
+  | `scripts/build-box3d.*`             | Build Box3D into `linked-libs/<platform>/`                      |
 
-  `<precision>` is `single` or `double`; see [Double precision](#double-precision).
+  `<precision>` is `single` or `double`; see [Double precision](#double-precision). `<group>` is the
+  Doxygen group Box3D documents the declaration under (`world`, `body`, `shape`, `hull`,
+  `revolute_joint`, ...), or else its header (`id`, `constants`, `math`, ...).
 
 ## Naming
 
-Module `box3d`. `@cname` keeps the exact C symbol.
+Module `box3d`, with a submodule per C function prefix: `b3Body_GetPosition` is
+`box3d::body::get_position`, called as `body::get_position(...)` after `import box3d;`. Functions
+without a prefix stay in `box3d`, as in C: `b3CreateBody` is `box3d::create_body`. `@cname` keeps the
+exact C symbol.
 
-| Kind                   | C                                              | C3                                              |
-| ---------------------- | ---------------------------------------------- | ----------------------------------------------- |
-| Function               | `b3World_Step`, `b3Body_GetPosition`           | `box3d::world_step`, `box3d::body_get_position` |
-| Type                   | `b3WorldDef`, `b3Vec3`                         | `WorldDef`, `Vec3`                              |
-| All-caps type          | `b3AABB`                                       | `Aabb`                                          |
-| Enum member            | `b3_dynamicBody`, `b3_bodyTypeCount`           | `BodyType.DYNAMIC`, `BodyType.COUNT`            |
-| Enum with values       | `b3_colorRed`                                  | `HexColor.RED` (`constdef`)                     |
-| Constant               | `B3_MAX_WORKERS`                               | `MAX_WORKERS`                                   |
-| Length-unit constant   | `B3_LINEAR_SLOP`                               | `linear_slop()`                                 |
-| Static constant        | `b3Vec3_zero`, `b3_nullBodyId`                 | `VEC3_ZERO`, `NULL_BODY_ID`                     |
-| Function pointer field | `b3DebugDraw.DrawSegmentFcn`                   | `DrawSegmentFcn draw_segment_fcn`               |
-| Id macro               | `B3_IS_NULL`, `B3_IS_NON_NULL`, `B3_ID_EQUALS` | `is_null`, `is_non_null`, `id_equals`           |
-| Opaque type            | `b3Recording`, `b3RecPlayer`                   | `typedef X = void`, used through pointers       |
+| Kind                   | C                                              | C3                                            |
+| ---------------------- | ---------------------------------------------- | --------------------------------------------- |
+| Prefixed function      | `b3World_Step`, `b3Body_GetPosition`           | `world::step`, `body::get_position`           |
+| Prefixed inline        | `b3AABB_Contains`, `b3DynamicTree_GetAABB`     | `aabb::contains`, `dynamic_tree::get_aabb`    |
+| Free function          | `b3CreateWorld`, `b3MakeBoxHull`               | `box3d::create_world`, `box3d::make_box_hull` |
+| Type                   | `b3WorldDef`, `b3Vec3`                         | `WorldDef`, `Vec3`                            |
+| All-caps type          | `b3AABB`                                       | `Aabb`                                        |
+| Enum member            | `b3_dynamicBody`, `b3_bodyTypeCount`           | `BodyType.DYNAMIC`, `BodyType.COUNT`          |
+| Enum with values       | `b3_colorRed`                                  | `HexColor.RED` (`constdef`)                   |
+| Constant               | `B3_MAX_WORKERS`                               | `MAX_WORKERS`                                 |
+| Length-unit constant   | `B3_LINEAR_SLOP`                               | `linear_slop()`                               |
+| Static constant        | `b3Vec3_zero`, `b3_nullBodyId`                 | `VEC3_ZERO`, `NULL_BODY_ID`                   |
+| Function pointer field | `b3DebugDraw.DrawSegmentFcn`                   | `DrawSegmentFcn draw_segment_fcn`             |
+| Id macro               | `B3_IS_NULL`, `B3_IS_NON_NULL`, `B3_ID_EQUALS` | `is_null`, `is_non_null`, `id_equals`         |
+| Opaque type            | `b3Recording`, `b3RecPlayer`                   | `typedef X = void`, used through pointers     |
 
-- Functions are `snake_case` with the `b3` prefix stripped and `Type_Method` flattened.
+- Functions are `snake_case` with the `b3` prefix stripped; `Type_Method` becomes `type::method`.
 - Types drop the prefix. All-caps names are capitalized because C3 requires it. Struct fields and
   parameters are `snake_case`.
 - Enum members drop the words they all share, and a trailing count member becomes `COUNT`. Enums
@@ -106,9 +113,10 @@ fn void main() {
 	  BoxHull cube      = box3d::make_cube_hull(0.5f);
 	  box3d::create_hull_shape(body, &shape_def, &cube.base);
 
-	  for (int i = 0; i < 120; i++)
-        box3d::world_step(world, 1.0f / 60.0f, 4);
-	  io::printfn("y = %.3f", box3d::body_get_position(body).y); // 1.500, resting on the ground
+	  for (int i = 0; i < 120; i++) {
+        world::step(world, 1.0f / 60.0f, 4);
+	  }
+	  io::printfn("y = %.3f", body::get_position(body).y); // 1.500, resting on the ground
 }
 ```
 
