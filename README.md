@@ -24,8 +24,9 @@ inline math and helper functions translated to C3. Single and double precision.
   | `scripts/build-box3d.*`       | Build Box3D into `linked-libs/<platform>/`                                                                                |
 
   `<precision>` is `single` or `double`; see [Double precision](#double-precision). `<group>` is the
-  Doxygen group Box3D documents the declaration under (`world`, `body`, `shape`, `hull`,
-  `revolute_joint`, ...), or else its header (`id`, `constants`, `math`, ...).
+  Doxygen group Box3D documents the declaration under (`world`, `body`, `shape`, `hull`, ...), or
+  else its header (`id`, `constants`, `math`, ...). Joints are in `joint/`, like their modules:
+  `joint/joint.c3i` for what all joints share, `joint/revolute.c3i` for `box3d::joint::revolute`.
 
 ## Naming
 

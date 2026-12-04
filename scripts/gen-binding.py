@@ -7,7 +7,7 @@ src/double/ (both entirely generated):
   <group>.c3    function bodies: the headers' static inline functions translated to C3, the
                 Optional wrappers (see FAULTS, OPTIONAL) and the math operators (OPERATORS)
 <group> is the Doxygen group Box3D files a declaration under (body, world, hull, ...), else its
-header. Functions become methods of an object's handle, functions of the object's module, or
+header; joint groups go in joint/ (revolute_joint -> joint/revolute). Functions become methods of an object's handle, functions of the object's module, or
 stay in box3d (see OBJECTS): b3Body_GetPosition -> BodyId.get_position, b3CreateBody ->
 box3d::body::create. Each joint kind gets its own id type (RevoluteJointId). Every module line is
 gated on the BOX3D_DOUBLE_PRECISION feature, so a build compiles one precision.
@@ -1648,8 +1648,17 @@ def write_variant(include, out, rev, v):
         return f"module box3d{'::' + mod if mod else ''} @feat({v.feat});"
 
     out.mkdir(parents=True, exist_ok=True)
-    for old in [*out.glob("*.c3i"), *out.glob("*.c3")]:  # the directory is all generated
+    for old in [*out.rglob("*.c3i"), *out.rglob("*.c3")]:  # the directory is all generated
         old.unlink()
+    def out_path(file, ext):
+        """Joint groups go in joint/, like their modules: revolute_joint -> joint/revolute."""
+        if file == "joint" or file.endswith("_joint"):
+            path = out / "joint" / (file[: -len("_joint")] or "joint")
+        else:
+            path = out / file
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path.with_suffix(ext)
+
     n_extern = n_inline = n_types = 0
     written = []
     for file in sorted({f for f, _, _ in sections}):
@@ -1661,7 +1670,7 @@ def write_variant(include, out, rev, v):
                 if lines:
                     iface += ["", f"// ---- {title}"] + ([""] if lines[0] else []) + lines
         if iface:
-            (out / f"{file}.c3i").write_text("\n".join(head + iface) + "\n")
+            out_path(file, ".c3i").write_text("\n".join(head + iface) + "\n")
             written.append(f"{file}.c3i")
         inl = []
         for mod in modules(file, {"inline", "operators"}):
@@ -1688,7 +1697,7 @@ def write_variant(include, out, rev, v):
                 "// Function bodies: the headers' static inline functions translated to C3, and the",
                 "// Optional wrappers of the functions that report failure through their return value.",
             ]
-            (out / f"{file}.c3").write_text("\n".join(code_head + inl) + "\n")
+            out_path(file, ".c3").write_text("\n".join(code_head + inl) + "\n")
             written.append(f"{file}.c3")
         for (f, _, k), lines in sections.items():
             if f == file:
