@@ -1,6 +1,7 @@
 # box3d.c3l
 
-[![C3](https://img.shields.io/badge/C3-0.8.6+-blue)](https://c3-lang.org)
+[![CI](https://github.com/ElectronicIV/box3d.c3l/actions/workflows/ci.yml/badge.svg)](https://github.com/ElectronicIV/box3d.c3l/actions/workflows/ci.yml)
+[![C3](https://img.shields.io/badge/C3-0.8.7+-blue)](https://c3-lang.org)
 [![Box3D](https://img.shields.io/badge/Box3D-c49bcc6-orange)](https://github.com/erincatto/box3d/commit/c49bcc63b0a4adabab43042cdcafd6cf9d5cedf3)
 [![License: Zlib](https://img.shields.io/badge/license-zlib-green)](LICENSE)
 
@@ -11,7 +12,7 @@ inline math and helper functions translated to C3. Single and double precision.
 
 ## Info
 
-- Requires C3 0.8.6 or newer.
+- Requires C3 0.8.7 or newer.
 - Generated from `erincatto/box3d` @ `c49bcc6`. Every type's size and alignment is checked with
   `$assert`, so a header change that breaks layout fails at compile time.
 - Layout:
@@ -23,6 +24,7 @@ inline math and helper functions translated to C3. Single and double precision.
   | `scripts/gen-binding.py`    | Generator for everything under `src/`, code in `scripts/binding/`  |
   | `scripts/binding/tables.py` | What gets generated: objects, Optionals, method names, slices, ... |
   | `scripts/build-box3d.*`     | Build Box3D into `linked-libs/<platform>/`                         |
+  | `scripts/test.sh`           | Build both precisions and run `test/binding_test.c3` against each  |
 
   `<group>` is the Doxygen group Box3D documents a declaration under (`world`, `body`, `hull`,
   ...), else its header. Joints, shape geometries and math have their own directory, like their modules:
@@ -122,17 +124,27 @@ scripts/gen-binding.py
 It rewrites `src/` from clang's AST of the headers, read once per precision. What differs between
 the two precisions (`Pos`, `WorldTransform` and the structs holding them) is written twice, in
 sections gated on the `BOX3D_DOUBLE_PRECISION` feature at the end of the file. Needs python3 and
-clang. Pass `--include DIR` to use other Box3D headers.
+clang 19 or newer. Pass `--include DIR` to use other Box3D headers.
 
-<details>
-<summary>Moving to a new Box3D commit</summary>
+### Testing
 
-1. Change the default `BOX3D_REV` in both build scripts.
-2. Rebuild Box3D.
-3. Regenerate the bindings.
-4. Compile: the `$assert`s catch any layout mismatch.
+```sh
+scripts/test.sh             # this machine
+scripts/test.sh emscripten  # the web, run with node
+```
 
-</details>
+It builds Box3D in both precisions and runs `test/binding_test.c3` against each. CI runs it on Linux x64
+and checks that `src/` matches the generator.
+
+### Box3D updates
+
+The [Update Box3D](.github/workflows/update-box3d.yml) workflow checks Box3D every day. When there
+are new commits, it moves the pin, regenerates `src/`, runs CI and opens a pull request that says
+whether the tests passed and lists the upstream commits. Before merging, look at the `src/` diff:
+new API may want an entry in `scripts/binding/tables.py` (an Optional, a slice, a rename).
+
+To move to a commit by hand, change the default `BOX3D_REV` in both build scripts and the README
+badge, then rebuild, regenerate and run `scripts/test.sh`.
 
 ## License
 

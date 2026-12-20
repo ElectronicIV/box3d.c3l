@@ -34,6 +34,7 @@ from .tables import (
     DEFAULTS,
     EXTRA_MACROS,
     FAULTS,
+    FEATURES,
     LAYOUT_TARGETS,
     MATH_CONST_PREFIXES,
     MATH_FILES,
@@ -392,6 +393,7 @@ class Generator(Declarations, Functions, Conveniences):
                 self.place = (self.macro_file(mname), None)
                 self.macro(d, tr, self.section("macros"))
         self.section("extra_macros", "id", None).append(EXTRA_MACROS.rstrip())
+        self.section("features", "base", None).append(FEATURES.rstrip())
         self.section("faults", "base", None).append(FAULTS.rstrip())
         self.operators({d["name"]: d for d in fns})
         self.id_methods(kinds)

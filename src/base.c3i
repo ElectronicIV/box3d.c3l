@@ -2,6 +2,12 @@
 
 module box3d;
 
+// ---- Features
+
+<* Double precision (large worlds): world positions (Pos, WorldTransform) become doubles. The
+   Box3D library must be built in double precision too (BOX3D_DOUBLE=1). *>
+$featdef BOX3D_DOUBLE_PRECISION;
+
 // ---- Faults
 
 // Box3D rejected the input: an invalid definition, a locked world (creating from inside a

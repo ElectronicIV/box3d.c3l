@@ -20,6 +20,14 @@ SKIP_MACROS = {"B3_ENABLE_VALIDATION"}
 # returning an id is wrapped with INVALID_INPUT (Box3D returns a null id when it rejects the def,
 # the world is locked or a limit is reached). The others are listed: C name -> fault. A NULL
 # pointer or false return is the failure.
+# Features the binding checks, declared so c3c knows them (checking an undeclared one is
+# deprecated). Enabled with `-D NAME` or "features" in project.json.
+FEATURES = """\
+<* Double precision (large worlds): world positions (Pos, WorldTransform) become doubles. The
+   Box3D library must be built in double precision too (BOX3D_DOUBLE=1). *>
+$featdef BOX3D_DOUBLE_PRECISION;
+"""
+
 FAULTS = """\
 // Box3D rejected the input: an invalid definition, a locked world (creating from inside a
 // callback) or a limit reached. Box3D logs the reason through its log function.

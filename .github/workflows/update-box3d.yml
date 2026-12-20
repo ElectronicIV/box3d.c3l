@@ -1,0 +1,138 @@
+# Every day: if Box3D's main branch moved past the commit the binding is pinned to, update the
+# pin, rebuild, regenerate src/ and push the result to the box3d-update branch; run CI on it;
+# then open (or update) a pull request saying whether the tests passed.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in the repository's
+# Settings > Actions > General.
+name: Update Box3D
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-box3d
+
+env:
+  BRANCH: box3d-update
+  UPSTREAM: https://github.com/erincatto/box3d.git
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+      latest: ${{ steps.check.outputs.latest }}
+    defaults:
+      run:
+        working-directory: box3d.c3l
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: box3d.c3l
+          fetch-depth: 0
+      - name: Compare the pinned commit with upstream
+        id: check
+        run: |
+          # the ${BOX3D_REV:- in the pattern is literal text of build-box3d.sh
+          # shellcheck disable=SC2016
+          pin() { sed -n 's/^BOX3D_REV="${BOX3D_REV:-\([0-9a-f]\{40\}\)}"$/\1/p'; }
+          pinned="$(pin < scripts/build-box3d.sh)"
+          proposed="$(git show "origin/$BRANCH:scripts/build-box3d.sh" 2>/dev/null | pin || true)"
+          latest="$(git ls-remote "$UPSTREAM" refs/heads/main | cut -f1)"
+          if [ -z "$pinned" ] || [ -z "$latest" ]; then
+            echo "::error::could not read the pinned ($pinned) or upstream ($latest) commit"
+            exit 1
+          fi
+          echo "pinned $pinned, upstream $latest, proposed ${proposed:-none}"
+          changed=true
+          if [ "$latest" = "$pinned" ] || [ "$latest" = "$proposed" ]; then changed=false; fi
+          {
+            echo "changed=$changed"
+            echo "pinned=$pinned"
+            echo "latest=$latest"
+          } >> "$GITHUB_OUTPUT"
+      # The runner's default clang is 18; the generator is verified with 20, from Ubuntu's archive.
+      - name: Install clang 20
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang-20
+          mkdir -p "$RUNNER_TEMP/clang"
+          ln -s /usr/bin/clang-20 "$RUNNER_TEMP/clang/clang"
+          echo "$RUNNER_TEMP/clang" >> "$GITHUB_PATH"
+      - name: Update the pin, rebuild and regenerate
+        if: steps.check.outputs.changed == 'true'
+        env:
+          PINNED: ${{ steps.check.outputs.pinned }}
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          sed -i "s/$PINNED/$LATEST/g" scripts/build-box3d.sh scripts/build-box3d.ps1 README.md
+          sed -i "s/${PINNED:0:7}/${LATEST:0:7}/g" README.md
+          scripts/build-box3d.sh
+          python3 scripts/gen-binding.py
+      - name: Push the update branch
+        if: steps.check.outputs.changed == 'true'
+        env:
+          PINNED: ${{ steps.check.outputs.pinned }}
+          LATEST: ${{ steps.check.outputs.latest }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          {
+            echo "Update Box3D to ${LATEST:0:7}"
+            echo
+            echo "Upstream commits since ${PINNED:0:7}:"
+            echo
+            git -C box3d-build/src log --format='- %h %s' "$PINNED..$LATEST"
+          } > "$RUNNER_TEMP/message"
+          git add -A scripts README.md src
+          git commit --quiet -F "$RUNNER_TEMP/message"
+          git push --force origin "$BRANCH"
+
+  test:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: box3d-update
+
+  pull-request:
+    needs: [update, test]
+    if: always() && needs.update.outputs.changed == 'true' && needs.update.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: box3d-update
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.test.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$RESULT" = success ]; then
+            status="The tests pass on Linux x64 ([run]($RUN))."
+          else
+            status="**The tests failed** ([run]($RUN)): the binding needs a fix before merging."
+          fi
+          title="$(git log -1 --format=%s)"
+          {
+            echo "$status"
+            echo
+            echo "Check the \`src/\` diff for new or changed API that needs an entry in \`scripts/binding/tables.py\` (Optionals, slices, renames)."
+            echo
+            git log -1 --format=%b
+          } > "$RUNNER_TEMP/body"
+          if [ "$(gh pr view "$BRANCH" --json state -q .state 2>/dev/null)" = OPEN ]; then
+            gh pr edit "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body"
+          fi
+          if [ "$RESULT" != success ]; then exit 1; fi

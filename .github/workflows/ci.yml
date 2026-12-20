@@ -1,0 +1,63 @@
+# On Linux x64: builds Box3D in both precisions and runs test/binding_test.c3 against each,
+# then checks that src/ is what scripts/gen-binding.py generates.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # The Box3D update workflow tests its branch with this workflow.
+  workflow_call:
+    inputs:
+      ref:
+        description: The branch or commit to test
+        type: string
+        default: ""
+
+env:
+  C3C_VERSION: "0.8.7"
+
+# The checkout goes in box3d.c3l/, so c3c finds the library with --libdir pointing at its parent.
+defaults:
+  run:
+    shell: bash
+    working-directory: box3d.c3l
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: box3d.c3l
+      - name: Install c3c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$C3C_VERSION" --repo c3lang/c3c --pattern c3-linux.tar.gz --dir "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/c3c"
+          tar -xzf "$RUNNER_TEMP/c3-linux.tar.gz" -C "$RUNNER_TEMP/c3c"
+          dirname "$(find "$RUNNER_TEMP/c3c" -type f -name c3c | head -1)" >> "$GITHUB_PATH"
+      - name: Test
+        run: |
+          c3c --version | head -1
+          scripts/test.sh
+      # The runner's default clang is 18; the generator is verified with 20, from Ubuntu's archive.
+      - name: Install clang 20
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang-20
+          mkdir -p "$RUNNER_TEMP/clang"
+          ln -s /usr/bin/clang-20 "$RUNNER_TEMP/clang/clang"
+          echo "$RUNNER_TEMP/clang" >> "$GITHUB_PATH"
+      - name: Check that src/ is up to date with the generator
+        run: |
+          clang --version | head -1
+          python3 scripts/gen-binding.py
+          git status --short -- src
+          git diff --quiet -- src && [ -z "$(git status --porcelain -- src)" ] || {
+            echo "::error::src/ differs from what scripts/gen-binding.py generates: run it and commit the result"
+            exit 1
+          }

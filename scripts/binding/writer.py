@@ -27,6 +27,7 @@ VARIANTS = [
 
 # Sections of an interface file, in order, with their heading.
 SECTIONS = [
+    ("features", "Features"),
     ("faults", "Faults"),
     ("macros", "Constants (from #define)"),
     ("extra_macros", "Macros"),
