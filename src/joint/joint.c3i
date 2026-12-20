@@ -226,7 +226,7 @@ extern fn void JointId.set_torque_threshold(JointId self, float threshold) @cnam
 *>
 extern fn float JointId.get_torque_threshold(JointId self) @cname("b3Joint_GetTorqueThreshold");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert JointType::size == 4 && JointType::alignment == 4;
 $assert JointDef::size == (usz::size == 8 ? 112 : 104) && JointDef::alignment == (usz::size == 8 ? 8 : 4);

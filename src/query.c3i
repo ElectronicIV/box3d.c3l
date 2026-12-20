@@ -493,7 +493,7 @@ extern fn Transform get_sweep_transform(Sweep* sweep, float time) @cname("b3GetS
 // again.
 extern fn TOIOutput time_of_impact(TOIInput* input) @cname("b3TimeOfImpact");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert QueryFilter::size == 32 && QueryFilter::alignment == 8;
 $assert RayCastInput::size == 28 && RayCastInput::alignment == 4;
@@ -520,7 +520,7 @@ module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 // Same type in single precision.
 alias WorldCastOutput = CastOutput;
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert RayResult::size == 64 && RayResult::alignment == 8;
 $assert BodyCastResult::size == 56 && BodyCastResult::alignment == 8;
@@ -559,7 +559,7 @@ struct WorldCastOutput
 	bool hit;
 }
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert RayResult::size == 80 && RayResult::alignment == 8;
 $assert WorldCastOutput::size == 64 && WorldCastOutput::alignment == 8;

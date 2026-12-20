@@ -23,6 +23,6 @@ const Matrix3 MAT3_IDENTITY = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.
 // Is this a valid matrix? Not NaN or infinity.
 extern fn bool Matrix3.is_valid(Matrix3 self) @cname("b3IsValidMatrix3");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Matrix3::size == 36 && Matrix3::alignment == 4;

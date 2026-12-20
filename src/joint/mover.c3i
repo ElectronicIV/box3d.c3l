@@ -55,7 +55,7 @@ extern fn void MoverJointId.set_max_velocity_force(MoverJointId self, float max_
 *>
 extern fn float MoverJointId.get_max_velocity_force(MoverJointId self) @cname("b3MoverJoint_GetMaxVelocityForce");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert MoverJointDef::size == (usz::size == 8 ? 128 : 120) && MoverJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

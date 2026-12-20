@@ -657,7 +657,7 @@ extern fn int c_body_collide_mover(BodyId body_id, BodyPlaneResult* body_planes,
 *>
 extern fn BodyTOIResult BodyId.time_of_impact_mover(BodyId self, Pos origin, Capsule* mover, Vec3 mover_translation, QueryFilter filter, WorldTransform body_transform1, WorldTransform body_transform2) @cname("b3Body_TimeOfImpactMover");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert BodyType::size == 4 && BodyType::alignment == 4;
 
@@ -674,13 +674,13 @@ extern fn BodyId c_create(WorldId world_id, BodyDef* def) @cname("b3CreateBody")
 // Single precision only (the default).
 module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert BodyDef::size == (usz::size == 8 ? 112 : 96) && BodyDef::alignment == (usz::size == 8 ? 8 : 4);
 
 // Double precision only: the BOX3D_DOUBLE_PRECISION feature.
 module box3d @feat(BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert BodyDef::size == (usz::size == 8 ? 128 : 112) && BodyDef::alignment == 8;

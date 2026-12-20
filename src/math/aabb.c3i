@@ -22,6 +22,6 @@ extern fn bool Aabb.is_bounded(Aabb self) @cname("b3IsBoundedAABB");
 // Is this AABB valid and reasonable?
 extern fn bool Aabb.is_sane(Aabb self) @cname("b3IsSaneAABB");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Aabb::size == 24 && Aabb::alignment == 4;

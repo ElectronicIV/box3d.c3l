@@ -198,7 +198,7 @@ extern fn BoxHull make_scaled_box_hull(Vec3 half_widths, Transform transform, Ve
 // @param minHalfWidth the minimum half width after scale is applied
 extern fn void scale_box(Vec3* half_widths, Transform* transform, Vec3 post_scale, float min_half_width) @cname("b3ScaleBox");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert HullVertex::size == 1 && HullVertex::alignment == 1;
 $assert HullHalfEdge::size == 4 && HullHalfEdge::alignment == 1;

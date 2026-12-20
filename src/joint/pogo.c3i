@@ -154,7 +154,7 @@ extern fn float PogoJointId.get_current_speed(PogoJointId self) @cname("b3PogoJo
 *>
 extern fn float PogoJointId.get_impulse(PogoJointId self) @cname("b3PogoJoint_GetImpulse");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert PogoJointDef::size == (usz::size == 8 ? 152 : 144) && PogoJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

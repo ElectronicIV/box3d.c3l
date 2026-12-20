@@ -171,7 +171,7 @@ extern fn float TireJointId.get_lateral_impulse(TireJointId self) @cname("b3Tire
 *>
 extern fn float TireJointId.get_rolling_impulse(TireJointId self) @cname("b3TireJoint_GetRollingImpulse");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert TireJointDef::size == (usz::size == 8 ? 200 : 192) && TireJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

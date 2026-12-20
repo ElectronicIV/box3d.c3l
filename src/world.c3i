@@ -799,7 +799,7 @@ extern fn void WorldId.dump_shape_bounds(WorldId self, BodyType type) @cname("b3
 *>
 extern fn void WorldId.enable_speculative(WorldId self, bool flag) @cname("b3World_EnableSpeculative");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert TaskType::size == 4 && TaskType::alignment == 4;
 $assert Task::size == (usz::size == 8 ? 24 : 16) && Task::alignment == (usz::size == 8 ? 8 : 4);
@@ -819,7 +819,7 @@ extern fn WorldDef default_def() @cname("b3DefaultWorldDef");
 // Single precision only (the default).
 module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert ExplosionDef::size == 32 && ExplosionDef::alignment == 8;
 
@@ -834,7 +834,7 @@ extern fn WorldId c_create(WorldDef* def) @cname("b3CreateWorld") @private;
 // Double precision only: the BOX3D_DOUBLE_PRECISION feature.
 module box3d @feat(BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert ExplosionDef::size == 48 && ExplosionDef::alignment == 8;
 

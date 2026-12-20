@@ -190,7 +190,7 @@ extern fn void MotorJointId.set_max_spring_torque(MotorJointId self, float max_t
 *>
 extern fn float MotorJointId.get_max_spring_torque(MotorJointId self) @cname("b3MotorJoint_GetMaxSpringTorque");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert MotorJointDef::size == (usz::size == 8 ? 168 : 160) && MotorJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

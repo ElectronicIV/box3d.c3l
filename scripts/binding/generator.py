@@ -51,6 +51,17 @@ from .translate import Translator
 from .typemap import Types
 
 
+def typedef_targets(d):
+    """Ids of the declarations a typedef's type refers to. Clang 22 gives the RecordType
+    directly; earlier versions wrap it in an ElaboratedType."""
+    ids = set()
+    for c in d.get("inner", []):
+        ids.add(c.get("decl", {}).get("id"))
+        ids.add(c.get("ownedTagDecl", {}).get("id"))
+        ids |= typedef_targets(c)
+    return ids - {None}
+
+
 class Generator(Declarations, Functions, Conveniences):
     def __init__(self, include, tmp, defines=()):
         self.cflags = ["-std=c17", "-DNDEBUG", *defines, f"-I{include}"]
@@ -92,9 +103,7 @@ class Generator(Declarations, Functions, Conveniences):
                 n["kind"] in ("RecordDecl", "EnumDecl")
                 and not n.get("name")
                 and nx["kind"] == "TypedefDecl"
-                and any(
-                    c.get("decl", {}).get("id") == n["id"] for c in nx.get("inner", [])
-                )
+                and n["id"] in typedef_targets(nx)
             ):
                 n["name"] = nx["name"]
                 if not any(c["kind"] == "FullComment" for c in n.get("inner", [])):

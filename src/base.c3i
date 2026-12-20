@@ -98,6 +98,6 @@ extern fn void sleep(int milliseconds) @cname("b3Sleep");
 // b3Hash; wrapped by hash.
 extern fn uint c_hash(uint hash_, char* data, int count) @cname("b3Hash") @private;
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Version::size == 12 && Version::alignment == 4;

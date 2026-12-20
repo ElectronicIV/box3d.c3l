@@ -505,7 +505,7 @@ extern fn Vec3 ShapeId.get_closest_point(ShapeId self, Vec3 target) @cname("b3Sh
 *>
 extern fn void ShapeId.apply_wind(ShapeId self, Vec3 wind, float drag, float lift, float max_speed, bool wake) @cname("b3Shape_ApplyWind");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Filter::size == 24 && Filter::alignment == 8;
 $assert SurfaceMaterial::size == 40 && SurfaceMaterial::alignment == 8;

@@ -34,7 +34,7 @@ SECTIONS = [
     ("joint_ids", "Joint id type"),
     ("consts", "Constants (static const)"),
     ("fns", "Functions"),
-    ("asserts", "Layout checks: sizes and alignments measured from the C headers on this host"),
+    ("asserts", "Layout checks: sizes and alignments laid out by clang for each target"),
 ]
 
 

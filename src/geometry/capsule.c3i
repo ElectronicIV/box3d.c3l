@@ -17,6 +17,6 @@ struct Capsule
 	float radius;
 }
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Capsule::size == 28 && Capsule::alignment == 4;

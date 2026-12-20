@@ -235,7 +235,7 @@ extern fn void DynamicTree.validate_no_moved(DynamicTree* self) @cname("b3Dynami
 // Save this tree to a file for debugging
 extern fn void DynamicTree.save(DynamicTree* self, ZString file_name) @cname("b3DynamicTree_Save");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert TreeNode::size == 32 && TreeNode::alignment == 4;
 $assert TreeProxy::size == 24 && TreeProxy::alignment == 8;

@@ -46,6 +46,6 @@ extern fn Aabb HeightFieldData.compute_aabb(HeightFieldData* self, Transform tra
 // Compute the bounding box of a compound
 extern fn Aabb CompoundData.compute_aabb(CompoundData* self, Transform transform) @cname("b3ComputeCompoundAABB");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert MassData::size == 52 && MassData::alignment == 4;

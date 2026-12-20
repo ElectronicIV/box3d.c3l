@@ -14,6 +14,6 @@ struct Sphere
 	float radius;
 }
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Sphere::size == 16 && Sphere::alignment == 4;

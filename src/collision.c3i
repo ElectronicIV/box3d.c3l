@@ -267,7 +267,7 @@ extern fn int c_hull2d(Point2D* pts, int count, Point2D* hull, int flags) @cname
 // b3SimplifyHull2D; wrapped by simplify_hull2d.
 extern fn int c_simplify_hull2d(Point2D* hull, int count, int target) @cname("b3SimplifyHull2D") @private;
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert ManifoldPoint::size == 56 && ManifoldPoint::alignment == 4;
 $assert Manifold::size == 268 && Manifold::alignment == 4;

@@ -108,7 +108,7 @@ extern fn void HeightFieldData.destroy(HeightFieldData* self) @cname("b3DestroyH
 // Save input height data to a file
 extern fn void dump_height_data(HeightFieldDef* data, ZString file_name) @cname("b3DumpHeightData");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert HeightFieldDef::size == (usz::size == 8 ? 48 : 40) && HeightFieldDef::alignment == (usz::size == 8 ? 8 : 4);
 $assert HeightFieldData::size == 96 && HeightFieldData::alignment == 8;

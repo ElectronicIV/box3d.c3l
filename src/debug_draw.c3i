@@ -315,7 +315,7 @@ extern fn HexColor get_graph_color(int index) @cname("b3GetGraphColor");
 // Create a debug draw struct with default values.
 extern fn DebugDraw default_debug_draw() @cname("b3DefaultDebugDraw");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert HexColor::size == 4 && HexColor::alignment == 4;
 $assert DebugMaterial::size == 4 && DebugMaterial::alignment == 4;

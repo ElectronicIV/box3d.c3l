@@ -217,7 +217,7 @@ extern fn void RevoluteJointId.set_max_motor_torque(RevoluteJointId self, float 
 *>
 extern fn float RevoluteJointId.get_max_motor_torque(RevoluteJointId self) @cname("b3RevoluteJoint_GetMaxMotorTorque");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert RevoluteJointDef::size == (usz::size == 8 ? 160 : 148) && RevoluteJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

@@ -94,7 +94,7 @@ extern fn PlaneSolverResult c_solve_planes(Vec3 target_delta, CollisionPlane* pl
 // b3ClipVector; wrapped by clip_vector.
 extern fn Vec3 c_clip_vector(Vec3 vector, CollisionPlane* planes, int count) @cname("b3ClipVector") @private;
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert PlaneResult::size == 40 && PlaneResult::alignment == 4;
 $assert CollisionPlane::size == 28 && CollisionPlane::alignment == 4;
@@ -104,13 +104,13 @@ $assert BodyPlaneResult::size == 48 && BodyPlaneResult::alignment == 4;
 // Single precision only (the default).
 module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert BodyTOIResult::size == 36 && BodyTOIResult::alignment == 4;
 
 // Double precision only: the BOX3D_DOUBLE_PRECISION feature.
 module box3d @feat(BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert BodyTOIResult::size == 48 && BodyTOIResult::alignment == 8;

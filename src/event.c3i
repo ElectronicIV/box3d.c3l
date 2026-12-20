@@ -226,7 +226,7 @@ struct ContactData
 	int manifold_count;
 }
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert SensorBeginTouchEvent::size == 16 && SensorBeginTouchEvent::alignment == 4;
 $assert SensorEndTouchEvent::size == 16 && SensorEndTouchEvent::alignment == 4;
@@ -242,7 +242,7 @@ $assert ContactData::size == (usz::size == 8 ? 48 : 36) && ContactData::alignmen
 // Single precision only (the default).
 module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert ContactHitEvent::size == 72 && ContactHitEvent::alignment == 8;
 $assert BodyMoveEvent::size == (usz::size == 8 ? 48 : 44) && BodyMoveEvent::alignment == (usz::size == 8 ? 8 : 4);
@@ -250,7 +250,7 @@ $assert BodyMoveEvent::size == (usz::size == 8 ? 48 : 44) && BodyMoveEvent::alig
 // Double precision only: the BOX3D_DOUBLE_PRECISION feature.
 module box3d @feat(BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert ContactHitEvent::size == 88 && ContactHitEvent::alignment == 8;
 $assert BodyMoveEvent::size == 64 && BodyMoveEvent::alignment == 8;

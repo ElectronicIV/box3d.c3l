@@ -45,7 +45,7 @@ extern fn bool Vec3.is_valid(Vec3 self) @cname("b3IsValidVec3");
 // Is this a valid world position? Not NaN or infinity.
 extern fn bool Pos.is_valid_position(Pos self) @cname("b3IsValidPosition");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Vec3::size == 12 && Vec3::alignment == 4;
 
@@ -71,6 +71,6 @@ struct Pos
 	double z;
 }
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Pos::size == 24 && Pos::alignment == 8;

@@ -198,7 +198,7 @@ extern fn void MeshData.destroy(MeshData* self) @cname("b3DestroyMesh");
 // Get the height of the mesh BVH.
 extern fn int get_height(MeshData* mesh) @cname("b3GetHeight");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert MeshDef::size == (usz::size == 8 ? 48 : 32) && MeshDef::alignment == (usz::size == 8 ? 8 : 4);
 $assert MeshEdgeFlags::size == 4 && MeshEdgeFlags::alignment == 4;

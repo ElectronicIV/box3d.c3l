@@ -202,7 +202,7 @@ extern fn RecQueryInfo RecPlayer.get_frame_query(RecPlayer* self, int index) @cn
 // Get one result of a recorded query from the most recently replayed frame.
 extern fn RecQueryHit RecPlayer.get_frame_query_hit(RecPlayer* self, int query_index, int hit_index) @cname("b3RecPlayer_GetFrameQueryHit");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert RecPlayerInfo::size == 44 && RecPlayerInfo::alignment == 4;
 $assert RecQueryType::size == 4 && RecQueryType::alignment == 4;
@@ -229,7 +229,7 @@ extern fn Recording* c_load_from_file(ZString path) @cname("b3LoadRecordingFromF
 // Single precision only (the default).
 module box3d @feat(!BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert RecQueryInfo::size == 120 && RecQueryInfo::alignment == 8;
 $assert RecQueryHit::size == 36 && RecQueryHit::alignment == 4;
@@ -237,7 +237,7 @@ $assert RecQueryHit::size == 36 && RecQueryHit::alignment == 4;
 // Double precision only: the BOX3D_DOUBLE_PRECISION feature.
 module box3d @feat(BOX3D_DOUBLE_PRECISION);
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert RecQueryInfo::size == 128 && RecQueryInfo::alignment == 8;
 $assert RecQueryHit::size == 48 && RecQueryHit::alignment == 8;

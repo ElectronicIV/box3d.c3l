@@ -26,6 +26,6 @@ extern fn Quat compute_quat_between_unit_vectors(Vec3 v1, Vec3 v2) @cname("b3Com
 // Is this a valid quaternion? Not NaN or infinity. Is normalized.
 extern fn bool Quat.is_valid(Quat self) @cname("b3IsValidQuat");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Quat::size == 16 && Quat::alignment == 4;

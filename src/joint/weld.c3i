@@ -91,7 +91,7 @@ extern fn void WeldJointId.set_angular_damping_ratio(WeldJointId self, float dam
 *>
 extern fn float WeldJointId.get_angular_damping_ratio(WeldJointId self) @cname("b3WeldJoint_GetAngularDampingRatio");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert WeldJointDef::size == (usz::size == 8 ? 128 : 120) && WeldJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

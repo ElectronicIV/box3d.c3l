@@ -23,7 +23,7 @@ extern fn bool Transform.is_valid(Transform self) @cname("b3IsValidTransform");
 // Is this a valid world transform? Not NaN or infinity. Rotation is normalized.
 extern fn bool WorldTransform.is_valid_world_transform(WorldTransform self) @cname("b3IsValidWorldTransform");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Transform::size == 28 && Transform::alignment == 4;
 
@@ -56,6 +56,6 @@ struct WorldTransform
 
 const WorldTransform WORLD_TRANSFORM_IDENTITY = { { 0.0, 0.0, 0.0 }, { { 0.0f, 0.0f, 0.0f }, 1.0f } };
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert WorldTransform::size == 40 && WorldTransform::alignment == 8;

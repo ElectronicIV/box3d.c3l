@@ -209,7 +209,7 @@ extern fn float PrismaticJointId.get_translation(PrismaticJointId self) @cname("
 *>
 extern fn float PrismaticJointId.get_speed(PrismaticJointId self) @cname("b3PrismaticJoint_GetSpeed");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert PrismaticJointDef::size == (usz::size == 8 ? 152 : 144) && PrismaticJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

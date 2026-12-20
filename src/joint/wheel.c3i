@@ -327,7 +327,7 @@ extern fn float WheelJointId.get_steering_angle(WheelJointId self) @cname("b3Whe
 *>
 extern fn float WheelJointId.get_steering_torque(WheelJointId self) @cname("b3WheelJoint_GetSteeringTorque");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert WheelJointDef::size == (usz::size == 8 ? 184 : 172) && WheelJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

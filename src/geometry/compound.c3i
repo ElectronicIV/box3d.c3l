@@ -272,7 +272,7 @@ extern fn SurfaceMaterial* CompoundData.get_materials(CompoundData* self) @cname
 // Destroy a compound shape.
 extern fn void CompoundData.destroy(CompoundData* self) @cname("b3DestroyCompound");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert CompoundCapsuleDef::size == 72 && CompoundCapsuleDef::alignment == 8;
 $assert CompoundHullDef::size == (usz::size == 8 ? 80 : 72) && CompoundHullDef::alignment == 8;

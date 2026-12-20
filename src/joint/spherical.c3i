@@ -241,7 +241,7 @@ extern fn void SphericalJointId.set_max_motor_torque(SphericalJointId self, floa
 *>
 extern fn float SphericalJointId.get_max_motor_torque(SphericalJointId self) @cname("b3SphericalJoint_GetMaxMotorTorque");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert SphericalJointDef::size == (usz::size == 8 ? 184 : 172) && SphericalJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

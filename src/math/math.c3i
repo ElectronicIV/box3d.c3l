@@ -56,7 +56,7 @@ extern fn bool is_valid_float(float a) @cname("b3IsValidFloat");
 // Is this a valid plane? Normal is a unit vector. Not Nan or infinity.
 extern fn bool is_valid_plane(Plane a) @cname("b3IsValidPlane");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert Vec2::size == 8 && Vec2::alignment == 4;
 $assert CosSin::size == 8 && CosSin::alignment == 4;

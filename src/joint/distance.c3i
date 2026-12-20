@@ -223,7 +223,7 @@ extern fn float DistanceJointId.get_max_motor_force(DistanceJointId self) @cname
 *>
 extern fn float DistanceJointId.get_motor_force(DistanceJointId self) @cname("b3DistanceJoint_GetMotorForce");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert DistanceJointDef::size == (usz::size == 8 ? 160 : 152) && DistanceJointDef::alignment == (usz::size == 8 ? 8 : 4);
 

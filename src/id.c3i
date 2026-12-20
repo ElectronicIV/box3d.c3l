@@ -69,7 +69,7 @@ const JointId NULL_JOINT_ID = {};
 
 const ContactId NULL_CONTACT_ID = {};
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert WorldId::size == 4 && WorldId::alignment == 2;
 $assert BodyId::size == 8 && BodyId::alignment == 4;

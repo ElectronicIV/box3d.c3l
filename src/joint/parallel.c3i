@@ -72,7 +72,7 @@ extern fn void ParallelJointId.set_max_torque(ParallelJointId self, float force)
 *>
 extern fn float ParallelJointId.get_max_torque(ParallelJointId self) @cname("b3ParallelJoint_GetMaxTorque");
 
-// ---- Layout checks: sizes and alignments measured from the C headers on this host
+// ---- Layout checks: sizes and alignments laid out by clang for each target
 
 $assert ParallelJointDef::size == (usz::size == 8 ? 128 : 116) && ParallelJointDef::alignment == (usz::size == 8 ? 8 : 4);
 
