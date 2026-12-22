@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ElectronicIV/box3d.c3l/actions/workflows/ci.yml/badge.svg)](https://github.com/ElectronicIV/box3d.c3l/actions/workflows/ci.yml)
 [![C3](https://img.shields.io/badge/C3-0.8.7+-blue)](https://c3-lang.org)
-[![Box3D](https://img.shields.io/badge/Box3D-c49bcc6-orange)](https://github.com/erincatto/box3d/commit/c49bcc63b0a4adabab43042cdcafd6cf9d5cedf3)
+[![Box3D](https://img.shields.io/badge/Box3D-804557e-orange)](https://github.com/erincatto/box3d/commit/804557eb957ae77454c33f09b34a23bd4ffb0708)
 [![License: Zlib](https://img.shields.io/badge/license-zlib-green)](LICENSE)
 
 C3 bindings for [Box3D](https://github.com/erincatto/box3d), Erin Catto's 3D physics engine.
@@ -13,7 +13,7 @@ inline math and helper functions translated to C3. Single and double precision.
 ## Info
 
 - Requires C3 0.8.7 or newer.
-- Generated from `erincatto/box3d` @ `c49bcc6`. Every type's size and alignment is checked with
+- Generated from `erincatto/box3d` @ `804557e`. Every type's size and alignment is checked with
   `$assert`, so a header change that breaks layout fails at compile time.
 - Layout:
 
