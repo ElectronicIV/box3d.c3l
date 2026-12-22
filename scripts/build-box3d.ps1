@@ -5,7 +5,7 @@
 # enable the BOX3D_DOUBLE_PRECISION feature.
 $ErrorActionPreference = 'Stop'
 
-$rev   = if ($env:BOX3D_REV)  { $env:BOX3D_REV }  else { 'c49bcc63b0a4adabab43042cdcafd6cf9d5cedf3' }
+$rev   = if ($env:BOX3D_REV)  { $env:BOX3D_REV }  else { '804557eb957ae77454c33f09b34a23bd4ffb0708' }
 $root  = Split-Path -Parent $PSScriptRoot
 $work  = if ($env:BOX3D_WORK) { $env:BOX3D_WORK } else { Join-Path $root 'box3d-build' }
 $plat  = 'windows-x64'

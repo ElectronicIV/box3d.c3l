@@ -12,7 +12,7 @@
 # enable the BOX3D_DOUBLE_PRECISION feature.
 set -euo pipefail
 
-BOX3D_REV="${BOX3D_REV:-c49bcc63b0a4adabab43042cdcafd6cf9d5cedf3}"
+BOX3D_REV="${BOX3D_REV:-804557eb957ae77454c33f09b34a23bd4ffb0708}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="${BOX3D_WORK:-$root/box3d-build}"
 
